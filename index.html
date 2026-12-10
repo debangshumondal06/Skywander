@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+         <meta charset="UTF-8">
+         <meta name="viewport"
+                  content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+         <title>Skywander</title>
+         <link rel="stylesheet" href="style.css">
+         <style>
+                  canvas {
+                           width: 100%;
+                           height: 100%;
+                           touch-action: none
+                  }
+
+                  #place {
+                           top: calc(16px + env(safe-area-inset-top));
+                           left: 50%;
+                           transform: translateX(-50%);
+                           white-space: nowrap;
+                           font-size: clamp(20px, 5vmin, 34px)
+                  }
+
+                  .pad,
+                  #rotate {
+                           display: none
+                  }
+
+                  @media (max-width:899px),
+                  (max-height:499px) {
+                           #place {
+                                    display: none
+                           }
+                  }
+
+                  @media (pointer:coarse) {
+                           #help {
+                                    display: none
+                           }
+
+                           .pad {
+                                    display: grid;
+                                    gap: 8px;
+                                    position: fixed;
+                                    bottom: calc(12px + env(safe-area-inset-bottom));
+                                    user-select: none;
+                                    -webkit-user-select: none;
+                                    touch-action: none
+                           }
+
+                           #move {
+                                    left: calc(12px + env(safe-area-inset-left));
+                                    grid-template-areas: ". u ." "l d r"
+                           }
+
+                           #actions {
+                                    right: calc(12px + env(safe-area-inset-right));
+                                    grid-template-columns: auto auto auto
+                           }
+
+                           .pad button {
+                                    width: clamp(46px, 14vmin, 68px);
+                                    aspect-ratio: 1;
+                                    border-radius: 50%;
+                                    border: 2px solid #fff9;
+                                    background: #10183a80;
+                                    color: #fff;
+                                    font: 14px Georgia, serif;
+                                    touch-action: none
+                           }
+
+                           .pad button:active {
+                                    background: #ffd04f;
+                                    color: #10183a
+                           }
+                  }
+
+                  @media (pointer:coarse) and (orientation:portrait) {
+                           #rotate {
+                                    display: grid;
+                                    place-items: center;
+                                    position: fixed;
+                                    inset: 0;
+                                    z-index: 10;
+                                    background: #10183a;
+                                    color: #fff;
+                                    font: 22px Georgia, serif
+                           }
+                  }
+                  .sceneScreen{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:24px;overflow:hidden;background:radial-gradient(ellipse at 50% 35%,#4d6573,#17283a 66%,#0b1424)}
+                  .sceneScreen[hidden]{display:none}
+                  .sceneArt{position:absolute;inset:0;overflow:hidden}
+                  .sceneArt img{width:100%;height:100%;object-fit:cover;object-position:center;filter:brightness(.62) saturate(.9)}
+                  .sceneArt:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#07101a22,#07101a88)}
+                  .sceneCard{position:relative;width:min(560px,94vw);padding:clamp(24px,5vw,46px);border:1px solid #fff4;border-radius:24px;background:#101a25c9;box-shadow:0 24px 90px #0008;color:#fff7e6;text-align:center;backdrop-filter:blur(10px)}
+                  .sceneEyebrow{margin:0 0 12px;color:#f2ce7c;font:700 11px/1.4 system-ui,sans-serif;letter-spacing:.22em;text-transform:uppercase}
+                  .sceneCard h2{margin:0 0 12px;font:400 clamp(34px,7vw,58px)/1.05 Georgia,serif}
+                  .sceneCard p{position:static;width:auto;margin:0 auto 24px;color:#f2eee3;font:15px/1.6 system-ui,sans-serif;text-shadow:none}
+                  .sceneCard .assetHint{margin:16px 0 0;color:#ffffffbd;font-size:12px}
+                  .sceneAction{min-width:190px;padding:13px 24px;border:1px solid #ffe8aa;border-radius:999px;background:linear-gradient(135deg,#ffe69c,#e9b84d);color:#252014;font:700 16px Georgia,serif;cursor:pointer;box-shadow:0 8px 28px #e6b74844}
+                  .sceneAction:hover{filter:brightness(1.07);transform:translateY(-1px)}
+                  .sceneAction.secondary{margin-top:10px;border-color:#ffffff66;background:#ffffff18;color:#fff7e6;box-shadow:none}
+                  @media(max-width:600px){.sceneScreen{padding:16px}.sceneCard{padding:28px 22px}.sceneCard p{font-size:14px}}
+         </style>
+</head>
+
+<body>
+         <canvas id="world" aria-label="2D open world. Use arrow keys or on-screen buttons to roam."></canvas>
+         <h1 id="place">Meadow</h1>
+         <p id="help">Arrows/WASD: move · Shift: run · Space: jump/glide · E: use/enter · F: fish/search/strike · Q: bow · C: flame · G: wood · B: backpack · R: eat · T: time</p>
+
+         <div class="pad" id="move">
+                  <button data-key="ArrowUp" style="grid-area:u" aria-label="Move farther">▲</button>
+                  <button data-key="ArrowLeft" style="grid-area:l" aria-label="Move left">◀</button>
+                  <button data-key="ArrowDown" style="grid-area:d" aria-label="Move nearer">▼</button>
+                  <button data-key="ArrowRight" style="grid-area:r" aria-label="Move right">▶</button>
+         </div>
+         <div class="pad" id="actions">
+                  <button data-key="KeyT">Time</button>
+                  <button data-key="KeyF">Fish/Hit</button>
+                  <button data-key="KeyE">Use</button>
+                  <button data-key="ShiftLeft" style="grid-column:2">Run</button>
+                  <button data-key="Space">Jump</button>
+                  <button data-key="KeyQ">Bow</button>
+                  <button data-key="KeyC">Flame</button>
+                  <button data-key="KeyG">Wood</button>
+                  <button data-key="KeyR">Eat</button>
+                  <button data-key="KeyB">Bag</button>
+         </div>
+         <div class="sceneScreen" id="welcomeScreen" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
+                  <div class="sceneArt"><img id="welcomeArtwork" src="assets/image1.png" alt="Welcome home scene"></div>
+                  <section class="sceneCard"><p class="sceneEyebrow">A Lumen Trail Adventure</p><h2 id="welcomeTitle">Welcome Home</h2>
+                           <p>Find your way through wild lands, hidden shelters, and new horizons.</p>
+                           <button class="sceneAction" id="startJourney" type="button">Start Journey</button>
+                           <button class="sceneAction secondary" id="continueJourney" type="button" hidden>Continue Journey</button>
+                  </section>
+         </div>
+         <div class="sceneScreen" id="gameOverScreen" role="dialog" aria-modal="true" aria-labelledby="gameOverTitle" hidden>
+                  <div class="sceneArt"><img id="gameOverArtwork" src="assets/gameover.png" alt="Journey ended scene"></div>
+                  <section class="sceneCard"><p class="sceneEyebrow">The trail goes quiet</p><h2 id="gameOverTitle">Journey Interrupted</h2>
+                           <p>Your health is gone. Rest, regroup, and set out once more.</p>
+                           <button class="sceneAction" id="restartJourney" type="button">Restart Now</button>
+                  </section>
+         </div>
+         <audio id="backgroundMusic" src="assets/music.mp3" preload="auto" loop></audio>
+         <div id="rotate">Turn your phone sideways to play</div>
+
+         <script src="game.js"></script>
+         <script src="mobile.js"></script>
+         <script src="survival.js"></script>
+         <script src="expansion.js"></script>
+         <script src="backpack.js"></script>
+         <script>
+                  // Touch buttons send the same key events as a keyboard.
+                  const send = (type, code) => dispatchEvent(new KeyboardEvent(type, { code }));
+                  document.querySelectorAll('[data-key]').forEach(b => {
+                           b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); send('keydown', b.dataset.key); });
+                           ['pointerup', 'pointercancel'].forEach(t => b.addEventListener(t, () => send('keyup', b.dataset.key)));
+                           b.addEventListener('contextmenu', e => e.preventDefault());
+                  });
+         </script>
+         <script>
+                  (()=>{
+                           const welcome=document.getElementById('welcomeScreen'),gameOver=document.getElementById('gameOverScreen');
+                           const music=document.getElementById('backgroundMusic');
+                           const continueButton=document.getElementById('continueJourney');
+                           window.lumenStarted=false;music.volume=.45;music.loop=true;
+                           window.lumenSfxOn=true;
+                           function imageFallback(id,alternate){
+                                    const image=document.getElementById(id);let tried=false;
+                                    image.addEventListener('error',()=>{if(!tried){tried=true;image.src=alternate;}else{image.style.display='none';}});
+                           }
+                           imageFallback('welcomeArtwork','assets/image1.png');
+                           imageFallback('gameOverArtwork','assets/gameover.png');
+                           function begin(){welcome.hidden=true;gameOver.hidden=true;window.lumenStarted=true;music.volume=.45;const playing=music.play();if(playing&&playing.catch)playing.catch(()=>{});}
+                           document.getElementById('startJourney').addEventListener('click',()=>{window.lumenGame.newRun();begin();});
+                           continueButton.hidden=!window.lumenGame.hasSave();
+                           continueButton.addEventListener('click',()=>{if(window.lumenGame.resume())begin();else continueButton.hidden=true;});
+                           document.getElementById('restartJourney').addEventListener('click',()=>{window.lumenGame.newRun();begin();});
+                           window.addEventListener('lumen:gameover',()=>{gameOver.hidden=false;music.pause();});
+                  })();
+         </script>
+         
+</body>
+
+</html>
