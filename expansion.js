@@ -123,7 +123,7 @@
   let canyonGate=5*SEGMENT+1320;
   function canyonCross(oldX,newX){const cycle=Math.round((oldX-canyonGate)/WORLD),gate=canyonGate+cycle*WORLD,direction=newX-oldX;return (direction>0&&oldX<gate&&newX>=gate)||(direction<0&&oldX>gate&&newX<=gate);}
   const sourceUpdate=update;
-  update=function(dt){if(window.lumenStarted&&hero.hp<=0){if(!deathShown){deathShown=true;window.dispatchEvent(new CustomEvent('lumen:gameover'));}return;}if(window.lumenStarted&&hero.hp>0){const oldX=hero.x;sourceUpdate(dt);if(canyonCross(oldX,hero.x)){const gate=canyonGate+Math.round((oldX-canyonGate)/WORLD)*WORLD;if(hero.z>32||hero.mount){if(!trials.canyon){trials.canyon=true;book.trials.add('Canyon leap');showToast('Canyon crossed · trial complete');playSfx('good');window.dispatchEvent(new CustomEvent('lumen:book'));}}else{hero.x=gate+(hero.x>oldX?-42:42);hurt(15,0,'Canyon gap');}}}
+  update=function(dt){if(window.lumenStarted&&hero.hp<=0){if(!deathShown){deathShown=true;window.dispatchEvent(new CustomEvent('lumen:gameover'));}return;}if(window.lumenStarted&&hero.hp>0){const oldX=hero.x;sourceUpdate(dt);if(canyonCross(oldX,hero.x)){if(hero.z>32||hero.mount){if(!trials.canyon){trials.canyon=true;book.trials.add('Canyon leap');showToast('Canyon crossed · trial complete');playSfx('good');window.dispatchEvent(new CustomEvent('lumen:book'));}}}}
     if(!window.lumenStarted)return;
     const biome=regions[regionAt(hero.x)];collectSet('biomes',biome.name);
     for(const a of creatures){if(svDistance(a.x,a.depth)<420)collectSet('animals',a.type);}
