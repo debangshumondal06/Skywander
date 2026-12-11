@@ -82,8 +82,28 @@ drawNavigationHUD=function(){
       drawDragon(sx(king.x),groundY(king.depth),2.1,{face:king.face,phase:0,air:king.air,move:king.state==='swoop'?1:0,run:1,gait:elapsed*2%1,struck:king.struck},true);c.restore();};
     const drawKnight=()=>drawHero(sx(hero.x),groundY(hero.depth),.62+hero.depth*.57,0);
     if(king&&king.depth>hero.depth){drawKnight();drawKing();}else{drawKing();drawKnight();}
-    if(king&&king.state==='fire'){const mx=sx(king.x)+king.face*100,my=groundY(king.depth)-130-king.air*108;
-      for(let i=0;i<22;i++){const u=(i/22+elapsed*2)%1;circle(lerp(mx,sx(king.tx),u),lerp(my,groundY(king.td),u),6+u*28,`rgba(255,${200-u*150|0},40,${.85-u*.5})`);}}
+    if(king&&king.state==='fire'){
+      const mx=sx(king.x)+king.face*100,my=groundY(king.depth)-130-king.air*108,tx=sx(king.tx),ty=groundY(king.td);
+      const bend=Math.sin(elapsed*18)*18,cpx=lerp(mx,tx,.52),cpy=lerp(my,ty,.52)+bend;
+      c.save();c.lineCap='round';c.lineJoin='round';
+      const stream=c.createLinearGradient(mx,my,tx,ty);stream.addColorStop(0,'#fff9b8');stream.addColorStop(.18,'#ffe34b');stream.addColorStop(.56,'#ff751c');stream.addColorStop(1,'rgba(214,30,8,0)');
+      c.beginPath();c.moveTo(mx,my);c.quadraticCurveTo(cpx,cpy,tx,ty);c.strokeStyle=stream;c.lineWidth=42;c.shadowColor='#ff4a0b';c.shadowBlur=30;c.stroke();
+      c.beginPath();c.moveTo(mx,my);c.quadraticCurveTo(cpx,cpy,tx,ty);c.strokeStyle='rgba(255,222,79,.88)';c.lineWidth=16;c.shadowColor='#ffe34b';c.shadowBlur=18;c.stroke();
+      c.beginPath();c.moveTo(mx,my);c.quadraticCurveTo(cpx,cpy,tx,ty);c.strokeStyle='rgba(255,250,190,.9)';c.lineWidth=5;c.shadowBlur=8;c.stroke();
+      c.shadowBlur=0;
+      for(let i=0;i<32;i++){
+        const u=(i/32+elapsed*1.25)%1,v=1-u,px=v*v*mx+2*v*u*cpx+u*u*tx,py=v*v*my+2*v*u*cpy+u*u*ty;
+        const dx=2*v*(cpx-mx)+2*u*(tx-cpx),dy=2*v*(cpy-my)+2*u*(ty-cpy),angle=Math.atan2(dy,dx),spread=(3+u*15)*Math.sin(elapsed*20+i*2.4);
+        c.save();c.translate(px-Math.sin(angle)*spread,py+Math.cos(angle)*spread);c.rotate(angle);
+        c.fillStyle=i%4===0?'#fff2a1':i%3===0?'#ffb52e':'#ff5a16';c.globalAlpha=.9-u*.35;
+        c.beginPath();c.ellipse(0,0,4+u*10,2+u*4,0,0,Math.PI*2);c.fill();c.restore();
+      }
+      for(let i=0;i<12;i++){
+        const u=(i/12+elapsed*1.8)%1,px=lerp(mx,tx,u)+(Math.sin(elapsed*17+i*4)*12*u),py=lerp(my,ty,u)+(Math.cos(elapsed*15+i*3)*16*u);
+        circle(px,py,1.5+((i+elapsed*8)%3),i%2?'#ffda66':'#ff7a20');
+      }
+      c.restore();
+    }
     if(king){const bw=Math.min(420,W*.6);box(W/2-bw/2,H*.2,bw,12,'#000a');box(W/2-bw/2+2,H*.2+2,(bw-4)*king.hp/100,8,'#ff4d3d');c.fillStyle='#fff';c.fillText('DRAGON KING',W/2,H*.2-6);}
   }
   beforeHUD();
@@ -99,9 +119,18 @@ drawMountPrompt=function(t){
 const icons=['🌼','🌲','💧','🏮','🏜️','⛰️','🍄','❄️','🌾','🏰','🪦','🐉'];
 document.head.insertAdjacentHTML('beforeend',`<style>
 #mapBtn{position:fixed;right:14px;top:212px;z-index:6;font-size:22px;padding:6px 10px;border-radius:10px;border:1px solid #fff6;background:#0a141dd9}
-#guide{position:fixed;inset:0;z-index:30;background:#07101aee;display:grid;align-content:center;justify-content:center;gap:8px;grid-template-columns:repeat(4,minmax(0,170px));padding:12px;font:13px Georgia,serif;color:#fff}
-#guide[hidden]{display:none}#guide div{border-radius:10px;padding:10px 4px;text-align:center;border:2px solid transparent;text-shadow:0 1px 3px #000}
-@media (max-width:699px),(max-height:499px){#mapBtn{top:62px;right:10px}}
+#guide{position:fixed;inset:0;z-index:30;isolation:isolate;overflow:auto;box-sizing:border-box;background:radial-gradient(ellipse at center,#4a3441dd,#100f19f5 78%);display:grid;align-content:center;justify-content:center;gap:clamp(8px,1.5vw,18px);grid-template-columns:repeat(4,minmax(112px,170px));grid-template-rows:repeat(3,minmax(96px,auto));padding:clamp(64px,9vh,92px) clamp(18px,8vw,110px) 48px;font:13px Georgia,serif;color:#3b2a32}
+#guide[hidden]{display:none}
+#guide::before{content:"";position:absolute;z-index:-1;inset:clamp(10px,3vw,38px);border:10px double #8a633c;border-radius:18px;box-shadow:0 18px 60px #000b,inset 0 0 0 3px #f2d58e,inset 0 0 45px #8b553355;
+  background:linear-gradient(154deg,transparent 31%,#77567a36 31.25%,#77567a36 31.7%,transparent 32%),linear-gradient(24deg,transparent 53%,#9b713933 53.25%,#9b713933 53.7%,transparent 54%),linear-gradient(137deg,transparent 67%,#71507930 67.25%,#71507930 67.7%,transparent 68%),radial-gradient(circle at 17% 22%,#956d9c55 0 5px,transparent 6px),radial-gradient(circle at 78% 71%,#956d9c55 0 6px,transparent 7px),radial-gradient(circle at 51% 42%,#bb984b42 0 3px,transparent 4px),repeating-linear-gradient(0deg,#72503909 0 1px,transparent 1px 5px),linear-gradient(135deg,#f6e2a8,#e4c982 56%,#d9bb78)}
+#guide::after{content:"✦  THE OLD TRAIL MAP  ✦";position:absolute;top:clamp(22px,5vh,46px);left:0;right:0;text-align:center;color:#5d3e55;text-shadow:0 1px #fff0bf;font:bold clamp(15px,2.2vw,22px) Georgia,serif;letter-spacing:.16em;pointer-events:none}
+#guide>div{position:relative;z-index:1;box-sizing:border-box;min-height:96px;border-radius:7px;padding:12px 7px 9px;text-align:center;border:2px solid #a7834b;background-image:linear-gradient(145deg,#ffefb5bb,#e7c876bb 63%,#86639855),radial-gradient(circle at 80% 18%,#fff3c877 0 2px,transparent 3px);box-shadow:0 5px 10px #4a302477,inset 0 0 0 2px #f8e6af99,inset 0 -10px 18px #76507922;color:#49343a;text-shadow:0 1px #fff0be;font-size:13px;line-height:1.35;transition:transform .18s,box-shadow .18s}
+#guide>div:hover{transform:translateY(-3px);box-shadow:0 9px 18px #4a302477,inset 0 0 0 2px #f8e6af99}
+#guide>div::after{content:"✧";position:absolute;right:6px;top:4px;color:#775381;font-size:13px}
+#guide>div b{display:inline-block;margin:1px 0 4px;font-size:27px!important;filter:drop-shadow(0 2px 2px #76532966)}
+#guide>div[style*="#222a35"]{background-image:linear-gradient(145deg,#796481dd,#44394fef 70%,#302c3d)!important;border-color:#bda65e;color:#ffe9ab;text-shadow:0 1px 3px #211828;box-shadow:0 5px 12px #21182899,inset 0 0 0 2px #dfc77b55}
+@media (max-width:699px){#mapBtn{top:62px;right:10px}#guide{grid-template-columns:repeat(3,minmax(84px,1fr));grid-template-rows:repeat(4,minmax(76px,auto));gap:7px;padding:66px 18px 34px}#guide::before{inset:8px;border-width:7px}#guide::after{top:24px;font-size:15px}#guide>div{min-height:76px;padding:7px 4px;font-size:11px}#guide>div b{font-size:22px!important}}
+@media (max-height:499px){#guide{align-content:start;grid-template-rows:repeat(3,minmax(74px,auto));padding-top:48px;padding-bottom:12px}#guide::after{top:12px;font-size:13px}#guide>div{min-height:74px;padding:5px 4px}}
 </style>`);
 document.body.insertAdjacentHTML('beforeend','<button id="mapBtn" aria-label="World map (M)">🗺️</button><div id="guide" hidden></div>');
 const guide=document.getElementById('guide');

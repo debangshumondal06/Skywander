@@ -95,7 +95,7 @@ function showMap(){
 }
 const storeMap=()=>{try{localStorage.setItem(MKEY,hasMap?'1':'');}catch(_){}};
 const royalMapView=toggleMap;
-toggleMap=function(){royalMapView();const card=guide.children[2];if(hasMap&&card)card.insertAdjacentHTML('beforeend','<br>⚓ Sea Cliff');};
+toggleMap=function(){royalMapView();const card=guide.children[2];if(hasMap&&Q.visited.includes(2)&&card)card.insertAdjacentHTML('beforeend','<br>⚓ Sea Cliff');};
 
 addEventListener('keydown',e=>{
   if(e.code!=='KeyE'||e.repeat||!window.lumenStarted||hero.hp<=0||interior||inCave||onTower||hero.mount)return;

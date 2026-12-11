@@ -96,7 +96,7 @@ drawHero=function(x,y,s,lift=0){
 const mapBefore=toggleMap;
 toggleMap=function(){
   mapBefore();
-  [...guide.children].forEach((card,i)=>{if(!Q.visited.includes(i)){card.innerHTML=`<b style="font-size:24px">❔</b><br>${i+1}. Uncharted${i===7?'<br>Cloak rumoured':''}`;card.style.background='#222a35';}});
+  [...guide.children].forEach((card,i)=>{if(!Q.visited.includes(i)){card.innerHTML=`<b style="font-size:24px">❔</b><br>${i+1}. Uncharted`;card.style.background='#222a35';}});
 };
 
 // A new run restarts the game clock at 0, so action timers from the last run must be cleared.
