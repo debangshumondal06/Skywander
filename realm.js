@@ -7,6 +7,7 @@ let onTower=false,shots=[],floats=[],offered=new Set(),offerings=0,shieldAt=-9,s
 [350,800,1500,2100].forEach((x,i)=>{const p={id:props.length,kind:'clanHut',x:PLAINS+x,d:.12+(i%2)*.14,s:1.2};props.push(p);svInitialProps.push({...p});});
 const makeClan=()=>[500,720,1000,1350,1650,1950,2250].map((x,i)=>({home:PLAINS+x,x:PLAINS+x,d:.35+(i%4)*.17,hp:100,face:1,cool:0,down:0,phase:i}));
 let clan=makeClan();
+let towerX=keepX,fort={x:keepX};
 var clanMood='wary';
 
 function startAtFort(){Object.assign(hero,{x:keepX,depth:.66,face:1});}
@@ -38,14 +39,7 @@ const ahead=(t,range)=>{const g=off(t.x,hero.x)*hero.face;return g>-30&&g<range&
 const closest=range=>targets().filter(t=>ahead(t,range)).sort((a,b)=>Math.abs(off(a.x,hero.x))-Math.abs(off(b.x,hero.x)))[0];
 
 function climbOrOffer(){
-  if(onTower){
-    const g=off(hero.x,keepX);
-    const item=[[-170,'dawn','Dawnblade! F now adds 15% damage'],[0,'aegis','Aegis shield! V bashes for 15%'],[170,'sling','War catapult! X hurls a boulder for 15%']].find(i=>Math.abs(g-i[0])<70);
-    if(item&&!pack[item[1]]){pack[item[1]]=true;showToast(item[2],4);notifyInventory();}
-    else if(g<-260){onTower=false;hero.x=keepX;hero.depth=.55;}
-    return;
-  }
-  if(!hero.mount&&Math.abs(off(hero.x,keepX))<150&&hero.depth<.5){onTower=true;hero.x=keepX-300;hero.depth=.6;showToast('You climb to the tower top',3);return;}
+  if(onTower)return;
   if(regionAt(hero.x)!==10)return;
   const grave=props.find(p=>p.kind==='grave'&&!offered.has(p.id)&&Math.abs(off(p.x,hero.x))<70&&Math.abs(p.d-hero.depth)<.2);
   if(!grave)return;
@@ -71,7 +65,7 @@ const beforeRealm=update;
 update=function(dt){
   beforeRealm(dt);
   if(!window.lumenStarted||hero.hp<=0)return;
-  if(onTower){hero.x=keepX+Math.max(-310,Math.min(250,off(hero.x,keepX)));}
+  if(onTower){hero.x=towerX+Math.max(-310,Math.min(250,off(hero.x,towerX)));}
   for(const m of clan){
     if(m.down){m.down=Math.max(0,m.down-dt);if(!m.down){m.hp=100;m.x=m.home;}continue;}
     m.cool-=dt;
@@ -160,10 +154,10 @@ drawNavigationHUD=function(){
     for(let r=0;r<5;r++)for(let x=-(r%2)*40;x<W;x+=80)box(x,floorY+r*30,76,26,'#6d7077');
     const sx=o=>W/2+o;
     box(sx(-340),floorY-8,60,40,'#2a2024');
-    [[-170,'dawn','Sword'],[0,'aegis','Shield'],[170,'sling','Catapult']].forEach(([o,k,n])=>{const x=sx(o);box(x-26,floorY-26,52,26,'#6a4328');box(x-26,floorY-18,52,5,'#d8ad4c');
-      if(!pack[k])circle(x,floorY-36,5+Math.sin(elapsed*4+o),'#ffe58a');c.fillStyle='#fff';c.textAlign='center';c.font='12px Georgia';c.fillText(pack[k]?'Taken':n,x,floorY+16);});
-    drawHero(sx(off(hero.x,keepX)),floorY,1.1,0);
-    sign([`Stand by a chest and ${useKey()} to take it`,`Go to the dark stairway on the left and ${useKey()} to climb down`],H*.18);
+    if(fort.item){const k=fort.item,x=sx(0);box(x-26,floorY-26,52,26,'#6a4328');box(x-26,floorY-18,52,5,'#d8ad4c');
+      if(!pack[k])circle(x,floorY-36,5+Math.sin(elapsed*4),'#ffe58a');c.fillStyle='#fff';c.textAlign='center';c.font='12px Georgia';c.fillText(pack[k]?'Taken':fort.name,x,floorY+16);}
+    drawHero(sx(off(hero.x,towerX)),floorY,1.1,0);
+    sign([fort.item?`Stand by the chest and ${useKey()}`:'The princess’s tower',`Dark stairway on the left: ${useKey()} to go down`],H*.18);
   }
   hudBefore();
   if(onTower)return;

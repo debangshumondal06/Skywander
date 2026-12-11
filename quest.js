@@ -18,7 +18,7 @@ const count=k=>Q.relics.filter(i=>i!==7&&i%3===k).length;
 function objective(){
   if(Q.step<lessons.length)return `Training ${Q.step+1}/${lessons.length}: ${lessons[Q.step][0]}`;
   if(Q.king)return '🏆 The Dragon King is slain. Explore for the remaining relics.';
-  if(!pack.dawn)return '1/3: Climb Ironwatch Fort and claim the Dawnblade';
+  if(!pack.dawn)return '1/3: Claim the Dawnblade at the Sword Fort, right of Ironwatch';
   if(!has(7))return '2/3: Find the Ember cloak relic in The Everfrost (map: M)';
   return '3/3: Slay the Dragon King in the Dragonspine cave';
 }
