@@ -108,7 +108,7 @@
 <body>
          <canvas id="world" aria-label="2D open world. Use arrow keys or on-screen buttons to roam."></canvas>
          <h1 id="place">Meadow</h1>
-         <p id="help">Arrows/WASD: move · Shift: run · Space: jump/glide · E: use/enter · F: fish/search/strike · Q: bow · C: flame · G: wood · B: backpack · R: eat · T: time</p>
+         <p id="help">Arrows/WASD: move · Shift: run · Space: jump/glide · E: use/enter · F: fish/search/strike · Z: dodge roll · Q: bow · C: flame · G: wood · B: backpack · R: eat · T: time</p>
 
          <div class="pad" id="move">
                   <button data-key="ArrowUp" style="grid-area:u" aria-label="Move farther">▲</button>
@@ -127,6 +127,9 @@
                   <button data-key="KeyG">Wood</button>
                   <button data-key="KeyR">Eat</button>
                   <button data-key="KeyB">Bag</button>
+                  <button data-key="KeyZ">Roll</button>
+                  <button data-key="KeyV">Shield</button>
+                  <button data-key="KeyX">Sling</button>
          </div>
          <div class="sceneScreen" id="welcomeScreen" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
                   <div class="sceneArt"><img id="welcomeArtwork" src="assets/image1.png" alt="Welcome home scene"></div>
@@ -151,6 +154,12 @@
          <script src="survival.js"></script>
          <script src="expansion.js"></script>
          <script src="backpack.js"></script>
+         <script src="wildlife.js"></script>
+         <script src="frontier.js"></script>
+         <script src="realm.js"></script>
+         <script src="polish.js"></script>
+         <script src="quest.js"></script>
+         <script src="scenery.js"></script>
          <script>
                   // Touch buttons send the same key events as a keyboard.
                   const send = (type, code) => dispatchEvent(new KeyboardEvent(type, { code }));

@@ -38,7 +38,11 @@ const regions = [
   { name:'The Amber Expanse', ground:[207,157,86], sky:[245,185,117], accent:'#ffdc88', kind:'desert' },
   { name:'Redglass Canyon', ground:[157,91,75], sky:[228,151,132], accent:'#ffb28e', kind:'canyon' },
   { name:'Moonfern Marsh', ground:[62,111,100], sky:[133,160,184], accent:'#8ff4d6', kind:'marsh' },
-  { name:'The Everfrost', ground:[188,212,230], sky:[158,193,225], accent:'#e4f4ff', kind:'snow' }
+  { name:'The Everfrost', ground:[188,212,230], sky:[158,193,225], accent:'#e4f4ff', kind:'snow' },
+  { name:'Goldengrass Plains', ground:[196,170,70], sky:[170,208,232], accent:'#ffe36e', kind:'grass' },
+  { name:'Ironwatch Fort', ground:[112,116,92], sky:[150,176,196], accent:'#c9d3dd', kind:'fort' },
+  { name:'Hollow Cemetery', ground:[76,88,80], sky:[116,122,156], accent:'#b7c4d8', kind:'cemetery' },
+  { name:'Dragonspine Trail', ground:[124,108,100], sky:[170,140,150], accent:'#ff9a6a', kind:'mountain' }
 ];
 const WORLD = SEGMENT * regions.length;
 const wrap = v => ((v % WORLD) + WORLD) % WORLD;
@@ -59,12 +63,16 @@ regions.forEach((r, ri) => {
     if (r.kind === 'canyon') kind = rand() < .65 ? 'spire' : 'duneRock';
     if (r.kind === 'marsh') kind = rand() < .5 ? 'marshTree' : 'reed';
     if (r.kind === 'snow') kind = rand() < .72 ? 'snowpine' : 'ice';
+    if(r.kind==='grass') kind='grass';
+    if(r.kind==='fort') kind=rand()<.5?'wall':'tower';
+    if(r.kind==='cemetery') kind=rand()<.8?'grave':'deadTree';
+    if(r.kind==='mountain') kind='boulder';
     props.push({ id:props.length, x:ri*SEGMENT+80+rand()*(SEGMENT-160), d:depth, kind, picked:false, s:.68+rand()*.83,
       phase:rand()*Math.PI*2, hue:rand()*360 });
   }
   // Small foreground details provide scale and texture.
   for (let i=0;i<105;i++) props.push({ x:ri*SEGMENT+rand()*SEGMENT, d:.7+rand()*.3,
-    kind:r.kind==='snow'?'ice':r.kind==='desert'||r.kind==='canyon'?'pebble':'flower',
+    kind:r.kind==='grass'?'grass':r.kind==='fort'||r.kind==='cemetery'||r.kind==='mountain'?'pebble':r.kind==='snow'?'ice':r.kind==='desert'||r.kind==='canyon'?'pebble':'flower',
     id:props.length, picked:false, s:.45+rand()*.85, phase:rand()*6, hue:rand()*360 });
 });
 props.push({id:props.length,x:landmarks.restroom.x,d:landmarks.restroom.depth,kind:'restroom',s:1,hue:0});
@@ -78,13 +86,19 @@ const creatures = [
   {type:'deer',x:900,depth:.69,phase:.7,face:1,air:0},
   {type:'deer',x:SEGMENT+1510,depth:.61,phase:2.3,face:-1,air:0},
   {type:'deer',x:6*SEGMENT+1080,depth:.73,phase:4.1,face:1,air:0},
+  // Deer that share the dragons' hunting grounds.
+  {type:'deer',x:4*SEGMENT+1400,depth:.62,phase:1.1,face:1,air:0},
+  {type:'deer',x:5*SEGMENT+1600,depth:.66,phase:3.4,face:-1,air:0},
+  {type:'deer',x:7*SEGMENT+1050,depth:.68,phase:2.6,face:1,air:0},
   {type:'dragon',x:5*SEGMENT+980,depth:.57,phase:1.5,face:-1,air:0},
   {type:'dragon',x:7*SEGMENT+1640,depth:.62,phase:3.8,face:1,air:0},
   {type:'dragon',x:4*SEGMENT+1950,depth:.55,phase:5.1,face:-1,air:0},
   // Lanternfall stable: a tethered group of three travel horses.
   {type:'horse',x:3*SEGMENT+1370,depth:.72,phase:.4,face:1,air:0,tied:true,coat:'#80583c'},
   {type:'horse',x:3*SEGMENT+1510,depth:.75,phase:2.2,face:-1,air:0,tied:true,coat:'#a56e45'},
-  {type:'horse',x:3*SEGMENT+1650,depth:.71,phase:4.4,face:1,air:0,tied:true,coat:'#5f5149'}
+  {type:'horse',x:3*SEGMENT+1650,depth:.71,phase:4.4,face:1,air:0,tied:true,coat:'#5f5149'},
+  // Trail horse at the foot of Dragonspine.
+  {type:'horse',x:11*SEGMENT+350,depth:.7,phase:1.3,face:1,air:0,coat:'#4a3a33'}
 ];
 const mission={flowers:0,flowersNeeded:6,restroom:false,horseRegions:new Set(),complete:false};
 let toast={text:'',until:0};
@@ -245,60 +259,48 @@ function drawProp(p,x,y,s,night){
   }
   c.restore();
 }
-function drawDeer(x,y,s,d,night){
-  c.save();c.translate(x,y);c.scale(s*d.face,s);
-  const run=d.ridden?hero.moving:true, phase=elapsed*(run?13:4)+d.phase;
-  c.translate(0,run?Math.abs(Math.sin(phase))*2.2:Math.sin(phase)*.8);
-  oval(0,0,34,6,'#06131d44');
-  // Chest, long back and haunches, layered with warm coat highlights.
-  oval(-2,-31,25,16,'#795038');oval(-17,-32,13,15,'#8e6240');oval(8,-34,15,13,'#966745');
-  oval(-1,-36,21,8,'#b17e51');
-  // Neck and delicate head profile.
-  poly('#87583b',8,-39,17,-64,25,-77,34,-78,42,-69,38,-55,29,-49,22,-31);
-  oval(35,-75,11,7,'#a36f48');poly('#7e4d38',41,-77,51,-76,43,-71);
-  oval(38,-83,5,3,'#322b24');circle(38,-76,1.5,'#171719');
-  // Ears and branching antlers (small doe-like antlers for a natural silhouette).
-  poly('#9c6d4b',29,-82,22,-94,34,-86,39,-81);poly('#9c6d4b',39,-81,48,-92,44,-79,50,-86,46,-76);
-  c.strokeStyle='#d8bd91';c.lineWidth=2.2;c.lineCap='round';c.beginPath();c.moveTo(39,-80);c.lineTo(40,-96);c.lineTo(34,-102);c.moveTo(40,-91);c.lineTo(47,-97);c.moveTo(41,-88);c.lineTo(35,-94);c.stroke();
-  // Belly and cream tail.
-  oval(-4,-23,17,5,'#ead7b5');circle(-29,-35,5,'#f1e2c2');
-  // Four articulated legs with alternating running cycle.
-  const legs=[[-17,phase],[-5,phase+Math.PI],[10,phase+Math.PI],[20,phase]];
-  c.lineCap='round';for(const [lx,lp] of legs){const stride=run?Math.sin(lp)*9:Math.sin(lp)*2;
-    c.strokeStyle='#684531';c.lineWidth=4;c.beginPath();c.moveTo(lx,-24);c.lineTo(lx+stride*.45,-12);c.lineTo(lx+stride,-2+Math.max(0,Math.cos(lp))*2);c.stroke();
-    c.strokeStyle='#d3b18a';c.lineWidth=1.3;c.beginPath();c.moveTo(lx+stride,-2);c.lineTo(lx+stride+3,-2);c.stroke();}
-  // Saddle appears only while carrying the traveler.
-  if(d.ridden){oval(-1,-50,17,5,'#694a38');poly('#bd3e48',-12,-52,8,-52,12,-47,-10,-47);}
+// Realistic quadrupeds: stride follows ground speed, jointed legs, grazing when idle.
+function drawQuadruped(x,y,s,a,k){
+  const dt=Math.min(.05,Math.max(0,elapsed-(a._t??elapsed)));
+  if(dt>0){const raw=a.ridden?(hero.moving?520:0):Math.abs(wrap(a.x-a._x+WORLD/2)-WORLD/2)/dt;
+    a._v=lerp(a._v||0,Math.min(raw,600),.2);a._g=((a._g||0)+a._v*dt/(a._v>120?120:42))%1;}
+  a._t=elapsed;a._x=a.x;
+  const v=a._v||0,run=v>120,move=Math.min(1,v/12),g=a._g||0,H=k.leg;
+  const bob=run?Math.sin(g*Math.PI*2)*3:Math.sin(elapsed*2+a.phase)*.6;
+  const line=(col,w,...p)=>{c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)c.lineTo(p[i],p[i+1]);c.stroke();};
+  const leg=(hx,off,front,col)=>{
+    const p=(g+off)%1,duty=run?.4:.65,amp=(run?17:9)*move;let fx=hx,lift=0;
+    if(p<duty)fx+=amp*(1-2*p/duty);else{const q=(p-duty)/(1-duty);fx+=amp*(2*q-1);lift=Math.sin(q*Math.PI)*(run?13:6)*move;}
+    const top=-H+bob,kx=(hx+fx)/2+(front?1+lift*.7:-5-lift*.3),ky=-H*.45-lift*.6;
+    line(col,k.thick,hx,top,kx,ky);line(col,k.thick*.5,kx,ky,fx,-lift-3);line('#241c19',k.thick*.65,fx-1,-lift-2,fx+2,-lift-1);
+  };
+  c.save();c.translate(x,y);c.scale(s*a.face,s);c.lineCap='round';c.lineJoin='round';
+  oval(0,0,k.len+14,6,'#06131d44');
+  leg(-k.len+3,run?.1:.5,false,k.dark);leg(k.len-2,run?.6:.75,true,k.dark);
+  c.save();c.translate(0,bob);
+  const by=-H-6,sw=Math.sin(elapsed*3+a.phase)*3+(run?-8:0);
+  if(k.deer){poly(k.coat,-k.len-6,by-8,-k.len-16,by-12+sw*.5,-k.len-9,by);oval(-k.len-6,by-1,5,8,'#f3e7cf');}
+  else poly(k.mane,-k.len-9,by-9,-k.len-22,by-4+sw,-k.len-24,by+24+sw,-k.len-14,by+14,-k.len-9,by+1);
+  oval(0,by,k.len,k.girth,k.coat);oval(-k.len+6,by-2,k.girth,k.girth+2,k.coat);oval(k.len-5,by,k.girth-2,k.girth+1,k.coat);
+  oval(0,by+k.girth*.55,k.len*.75,k.girth*.35,k.belly);
+  // Neck and head lower to graze now and then
+  const graze=!a.ridden&&!a.tied&&!a.mode&&v<8&&Math.sin(elapsed*.5+a.phase)>.2;
+  a._h=lerp(a._h||0,graze?1:0,.06);
+  c.translate(k.len-6,by-5);c.rotate(a._h*(k.deer?1.75:1.6));
+  poly(k.coat,-10,0,8,-30,19,-36,17,-22,8,9);
+  if(!k.deer)poly(k.mane,-11,-1,6,-33,17,-39,13,-28,0,-10);
+  poly(k.coat,10,-37,20,-40,34,-23,31,-18,22,-22,12,-25);oval(31,-21,4.5,4,k.muzzle);
+  poly(k.coat,12,-36,9,-50,17,-39);poly(k.dark,16,-38,18,-50,22,-38);
+  circle(20,-32,1.8,'#14100e');circle(33,-21,1,'#14100e');
+  if(k.deer&&a.phase<3){line('#d8bd91',2.4,15,-39,8,-54,12,-66);line('#d8bd91',2,8,-54,0,-61);line('#d8bd91',2,10,-60,18,-67);}
+  c.restore();
+  leg(-k.len+8,run?0:0,false,k.coat);leg(k.len-7,run?.5:.25,true,k.coat);
+  if(a.ridden){oval(-1,by-k.girth+1,15,5,'#4f3d31');poly('#bd3e48',-12,by-k.girth,9,by-k.girth,12,by-k.girth+7,-11,by-k.girth+7);}
+  else if(a.tied)line('#d9c7a3',1.4,k.len+12,by-18,k.len+22,0);
   c.restore();
 }
-function drawHorse(x,y,s,h,night){
-  c.save();c.translate(x,y);c.scale(s*h.face,s);
-  const gallop=h.ridden&&hero.moving, phase=elapsed*(gallop?12:2.6)+h.phase;
-  if(gallop)c.translate(0,Math.abs(Math.sin(phase))*2.5);
-  oval(0,0,43,7,'#06131d44');
-  const coat=h.coat||'#875a3d';
-  // Muscular hindquarters, barrel, shoulder and neck in layered coat tones.
-  oval(-18,-34,19,17,coat);oval(2,-34,25,15,coat);oval(17,-37,15,17,coat);
-  oval(-4,-41,20,6,'#c39163');
-  poly(coat,9,-41,17,-63,28,-77,39,-78,45,-67,38,-57,29,-50,23,-31);
-  oval(39,-74,12,7,coat);poly('#553c30',45,-76,55,-74,48,-69);
-  circle(42,-77,1.8,'#1c1918');circle(51,-73,1.2,'#2a201b');
-  // Mane follows the neck; forelock and long swishing tail.
-  poly('#302923',16,-45,12,-56,17,-68,22,-78,28,-81,24,-69,29,-62,25,-51);
-  poly('#302923',28,-77,31,-89,38,-79,43,-81,40,-73);
-  const tail=Math.sin(phase*.55)*5;
-  c.strokeStyle='#342923';c.lineWidth=4;c.lineCap='round';c.beginPath();c.moveTo(-33,-39);c.quadraticCurveTo(-48,-44+tail,-50,-58+tail);c.stroke();
-  // Animated four-beat gait for wild and ridden horses.
-  for(const [lx,offset] of [[-27,0],[-12,Math.PI],[9,Math.PI],[22,0]]){
-    const stride=gallop?Math.sin(phase+offset)*10:Math.sin(phase+offset)*1.6;
-    const lift=gallop?Math.max(0,Math.cos(phase+offset))*5:0;
-    c.strokeStyle=coat;c.lineWidth=5;c.lineCap='round';c.beginPath();c.moveTo(lx,-27);c.lineTo(lx+stride*.45,-13-lift);c.lineTo(lx+stride,-2-lift);c.stroke();
-    c.strokeStyle='#392d27';c.lineWidth=2;c.beginPath();c.moveTo(lx+stride,-2-lift);c.lineTo(lx+stride+4,-2-lift);c.stroke();
-  }
-  if(h.ridden){oval(-2,-51,19,6,'#4f3d31');poly('#b47b43',-15,-54,12,-54,15,-49,-13,-49);box(2,-56,3,8,'#dfc280');}
-  else if(h.tied){c.strokeStyle='#d9c7a3';c.lineWidth=1.4;c.beginPath();c.moveTo(24,-58);c.quadraticCurveTo(42,-40,49,-2);c.stroke();}
-  c.restore();
-}
+function drawDeer(x,y,s,d,night){drawQuadruped(x,y,s,d,{deer:true,leg:36,len:20,girth:11,thick:6,coat:'#a96f43',dark:'#704a31',belly:'#e8d3ae',muzzle:'#4a352a'});}
+function drawHorse(x,y,s,h,night){drawQuadruped(x,y,s,h,{leg:35,len:26,girth:15,thick:9,coat:h.coat||'#875a3d',dark:'#503727',belly:'#a8784f',mane:'#2b211d',muzzle:'#3d2d25'});}
 // Behaviour: call updateDragon(d, dt) once per frame, per dragon (dt in seconds).
 function updateDragon(d,dt){
   if(d.ridden||d.air>.18){d.move=0;d.run=0;d.v=0;return;}
