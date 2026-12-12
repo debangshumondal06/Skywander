@@ -124,8 +124,7 @@ drawNavigationHUD=function(){
   if(inCave)return;
   if(princess==='following'&&!hero.mount)lady(W/2+off(pPos.x,hero.x),groundY(pPos.d),.6+pPos.d*.5);
   const hx=W/2+off(homeX,hero.x);
-  if(hx>-150&&hx<W+150){const y=groundY(.75);for(let i=0;i<3;i++){const x=hx+i*38-40,b=princess==='home'?Math.abs(Math.sin(elapsed*5+i))*6:0;
-      poly(['#4f8f6b','#c9873c','#3f77a8'][i],x-13,y,x-7,y-34-b,x+7,y-34-b,x+13,y);circle(x,y-43-b,9,'#e0b08a');}
+  if(hx>-150&&hx<W+150){const y=groundY(.75);for(let i=0;i<4;i++)person(hx+i*38-50,y,.95,i+10,1,{cheer:princess==='home'});
     if(princess==='home')lady(hx+80,y);}
 };
 const castlePrompt=drawMountPrompt;

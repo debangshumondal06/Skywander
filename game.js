@@ -632,7 +632,7 @@ function update(dt){
   // Keep the traveler on the near bank of the lake unless airborne or mounted.
   const lake=(wrap(hero.x)-2.52*SEGMENT)/950;
   if(!hero.mount&&Math.abs(lake)<1&&!hero.z){const edge=.16+.35*Math.sqrt(1-lake*lake);if(hero.depth<edge)hero.depth=Math.min(edge,hero.depth+dt*1.8);}
-  clock=(clock+dt/210)%1;
+  clock=(clock+dt/360)%1;
 }
 function drawAtmosphere(night,kind){
   if(night){const tint=c.createLinearGradient(0,0,0,H);tint.addColorStop(0,'rgba(14,18,67,.25)');tint.addColorStop(1,'rgba(12,20,49,.43)');box(0,0,W,H,tint);}
