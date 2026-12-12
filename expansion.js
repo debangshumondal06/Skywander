@@ -78,9 +78,12 @@
   }
 
   function progressQuest(q){if(!q||q.claimed)return;const n=questCount(q);if(q.accepted&&n>=q.goal&&!q.notified){q.notified=true;showToast(`Quest ready: ${q.title} · speak to ${props.find(p=>p.kind===q.npc).name}`);playSfx('quest');}window.dispatchEvent(new CustomEvent('lumen:book'));}
-  function talkTo(p){const q=quests.find(q=>q.npc===p.kind);if(!q)return;if(!q.accepted){q.accepted=true;showToast(`${p.name}: ${q.task}. I’ll reward you with ${q.reward}.`);playSfx('quest');}
-    else if(questCount(q)>=q.goal&&!q.claimed){q.claimed=true;if(q.id==='flowers')pack.wood+=2;if(q.id==='fish')pack.arrows+=4;if(q.id==='pages'){pack.capacity+=8;pack.satchelUpgraded=true;}showToast(`Quest complete: ${q.title} · ${q.reward}`);playSfx('quest');window.dispatchEvent(new CustomEvent('lumen:inventory'));}
-    else if(q.claimed)showToast(`${p.name}: Thanks for helping the trail.`);else showToast(`${q.title}: ${Math.min(q.goal,questCount(q))}/${q.goal} · ${q.task}.`);
+  function talkTo(p){const q=quests.find(q=>q.npc===p.kind);if(!q)return;
+    const say=(...lines)=>{if(typeof window.npcSpeak==='function')window.npcSpeak(p,lines);else showToast(`${p.name}: ${lines.join(' ')}`,4);};
+    const hello={trailGuide:'Hello, brave knight! I am Mira, and I know every path in these meadows.',angler:'Ahh, a visitor! Old Finn has fished these waters since before you were born.',lorekeeper:'Welcome, traveller. I am Iven, keeper of the old trail journal.'}[p.kind]||'Well met, traveller.';
+    if(!q.accepted){q.accepted=true;say(hello,`${q.task}, and I’ll reward you with ${q.reward}.`);playSfx('quest');}
+    else if(questCount(q)>=q.goal&&!q.claimed){q.claimed=true;if(q.id==='flowers')pack.wood+=2;if(q.id==='fish')pack.arrows+=4;if(q.id==='pages'){pack.capacity+=8;pack.satchelUpgraded=true;}showToast(`Quest complete: ${q.title} · ${q.reward}`);say(`Wonderful work, knight! “${q.title}” is done.`,`Take your reward: ${q.reward}.`);playSfx('quest');window.dispatchEvent(new CustomEvent('lumen:inventory'));}
+    else if(q.claimed)say('Thank you for helping the trail, brave knight.','May the road be kind to you.');else say(`Keep going, knight. ${q.task}.`,`You have ${Math.min(q.goal,questCount(q))} of ${q.goal} so far.`);
     window.dispatchEvent(new CustomEvent('lumen:book'));saveRun();}
   function nearestKind(kind,r=140){let best=null,bd=r;for(const p of props){if(p.kind!==kind)continue;const d=svDistance(p.x,p.d);if(d<bd){bd=d;best=p;}}return best;}
   function addPage(p){if(!p||p.picked)return;p.picked=true;if(p.kind==='marshWisp'){book.trials.add('Marsh wisp found');trials.marsh=true;}else{collectSet('pages',p.page);totals.pages++;}showToast(p.kind==='marshWisp'?'Marsh wisp discovered · marsh trial complete':'Journal page found · '+p.page.replaceAll('-',' '));playSfx('page');questChanged();saveRun();}
@@ -106,19 +109,26 @@
     if(p.kind==='trailGuide'||p.kind==='angler'||p.kind==='lorekeeper'){
       c.save();c.translate(x,y);c.scale(s,s);oval(0,0,14,4,'#07131e55');box(-8,-38,16,29,p.kind==='angler'?'#486b6b':p.kind==='lorekeeper'?'#574d79':'#a45d47');circle(0,-47,10,'#e8c59e');circle(0,-49,2,'#28313a');if(p.kind==='angler'){box(-20,-43,2,35,'#7c5d3c');c.beginPath();c.moveTo(-19,-44);c.quadraticCurveTo(0,-59,17,-44);c.strokeStyle='#d7d2be';c.stroke();}else{poly('#44382f',-10,-53,0,-64,11,-53);}c.restore();return;
     }
-    if(p.kind==='lorePage'){c.save();c.translate(x,y);c.scale(s,s);c.shadowColor='#ffe598';c.shadowBlur=13;box(-9,-15,18,17,'#f2dfae');c.shadowBlur=0;box(-5,-11,10,1,'#997e53');box(-5,-7,8,1,'#997e53');c.restore();return;}
+    if(p.kind==='lorePage'){const k=touch?3:2.4,bob=Math.sin(elapsed*2.2+p.x)*2.5,pl=.55+.45*Math.sin(elapsed*3+p.x);
+      c.save();c.translate(x,y);c.scale(s*k,s*k);oval(0,0,13,3.5,'#07131e66');
+      const g=c.createRadialGradient(0,-12+bob,1,0,-12+bob,30);g.addColorStop(0,`rgba(255,236,150,${.55*pl+.2})`);g.addColorStop(1,'rgba(255,236,150,0)');c.fillStyle=g;c.fillRect(-32,-46+bob,64,64);
+      c.translate(0,bob-4);c.shadowColor='#ffe598';c.shadowBlur=16;box(-9,-15,18,17,'#f6e4b4');c.shadowBlur=0;
+      box(-9,-15,18,2,'#e2c98e');poly('#cfae6e',9,-4,9,2,3,2);
+      box(-6,-11,12,1.3,'#8a6e44');box(-6,-8,12,1.3,'#8a6e44');box(-6,-5,8,1.3,'#8a6e44');box(-6,-2,10,1.3,'#8a6e44');
+      for(let i=0;i<4;i++){const a=elapsed*1.6+i*1.57;circle(Math.cos(a)*15,-7+Math.sin(a)*9,1.2,`rgba(255,244,190,${.5+.5*Math.sin(elapsed*5+i)})`);}
+      c.restore();return;}
     if(p.kind==='marshWisp'){c.save();c.shadowColor='#9bffe1';c.shadowBlur=18;circle(x,y-24*s,8*s,'#caffdf');circle(x+Math.sin(elapsed*4)*5*s,y-24*s,3*s,'#fff');c.shadowBlur=0;c.restore();return;}
     if(p.kind==='ravineGate'){c.save();c.translate(x,y);c.scale(s,s);oval(0,-1,68,12,'#1a2029');box(-65,-5,34,5,'#9b5d4f');box(31,-5,34,5,'#9b5d4f');poly('#754c4c',-67,-6,-58,-24,-49,-6);poly('#754c4c',40,-6,50,-26,61,-6);c.restore();return;}
     sourceProp(p,x,y,s,night);
   };
   const sourcePrompt=drawMountPrompt;
-  drawMountPrompt=function(text){if(!window.lumenStarted)return;const npc=nearestKind('trailGuide',130)||nearestKind('angler',130)||nearestKind('lorekeeper',130);if(npc)text=`E: talk to ${npc.name}`;else if(nearestKind('lorePage',105)||nearestKind('marshWisp',105))text='E: inspect discovery';else if(regionAt(hero.x)===5&&Math.abs(wrap(hero.x-(5*SEGMENT+1320)+WORLD/2)-WORLD/2)<150)text='Jump across the canyon fissure';sourcePrompt(text);};
+  drawMountPrompt=function(text){if(!window.lumenStarted)return;const npc=nearestKind('trailGuide',130)||nearestKind('angler',130)||nearestKind('lorekeeper',130);if(npc)text=`E: talk to ${npc.name}`;else if(nearestKind('lorePage',125)||nearestKind('marshWisp',105))text='E: inspect discovery';else if(regionAt(hero.x)===5&&Math.abs(wrap(hero.x-(5*SEGMENT+1320)+WORLD/2)-WORLD/2)<150)text='Jump across the canyon fissure';sourcePrompt(text);};
   const sourceHUD=drawNavigationHUD;
   drawNavigationHUD=function(){sourceHUD();if(!window.lumenStarted)return;const q=quests.find(q=>q.accepted&&!q.claimed);if(q){const x=W-224,y=214;c.save();c.fillStyle='rgba(10,20,29,.76)';c.beginPath();c.roundRect(x,y,210,53,10);c.fill();c.fillStyle='#f4d88d';c.font='700 10px system-ui,sans-serif';c.textAlign='left';c.fillText('CURRENT QUEST',x+11,y+17);c.fillStyle='#fff4d5';c.font='11px system-ui,sans-serif';c.fillText(`${q.title} · ${Math.min(questCount(q),q.goal)}/${q.goal}`,x+11,y+37);c.restore();}};
 
   window.addEventListener('keydown',e=>{if(e.repeat||!window.lumenStarted||hero.hp<=0||e.code!=='KeyE'||interior||hero.mount)return;
     const npc=nearestKind('trailGuide',135)||nearestKind('angler',135)||nearestKind('lorekeeper',135);if(npc){interactionLock=true;talkTo(npc);return;}
-    const page=nearestKind('lorePage',100)||nearestKind('marshWisp',100);if(page){interactionLock=true;addPage(page);return;}
+    const page=nearestKind('lorePage',125)||nearestKind('marshWisp',100);if(page){interactionLock=true;addPage(page);return;}
   });
   let canyonGate=5*SEGMENT+1320;
   function canyonCross(oldX,newX){const cycle=Math.round((oldX-canyonGate)/WORLD),gate=canyonGate+cycle*WORLD,direction=newX-oldX;return (direction>0&&oldX<gate&&newX>=gate)||(direction<0&&oldX>gate&&newX<=gate);}

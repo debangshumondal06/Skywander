@@ -66,6 +66,9 @@ function tell(){
   story.hidden=false;story.innerHTML=`<b>${talking.name}</b><br>${talking.lines[line]}<br><small>${touch?'Tap':'E or click'} to continue</small>`;
 }
 story.onclick=tell;
+// Speech for quest-givers (Mira, Old Finn, Iven): same zoom-in speech bubble the storytellers use.
+window.npcSpeak=(p,lines)=>{talking={x:p.x,d:p.d,name:p.name,lines,i:0,npc:true};line=0;note.hidden=true;
+  story.hidden=false;story.innerHTML=`<b>${p.name}</b><br>${lines[0]}<br><small>${touch?'Tap':'E or click'} to continue</small>`;};
 addEventListener('keydown',e=>{if(e.code==='KeyE'&&!e.repeat&&window.lumenStarted&&hero.hp>0&&!inCave&&!onTower&&!interior&&(talking||nearTeller())){e.stopImmediatePropagation();tell();}},true);
 
 const sceneUpdate=update;

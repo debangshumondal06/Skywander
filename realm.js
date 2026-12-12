@@ -33,7 +33,7 @@ function wound(t){
 function targets(){
   if(inCave)return king&&king.air<.45?[king]:[];
   return [...clan.filter(m=>!m.down),...creatures.filter(a=>a!==hero.mount&&!a.dead&&a.air<.18),
-    ...props.filter(p=>['tree','willow','marshTree','pine','snowpine'].includes(p.kind)&&!p.harvested)];
+    ...props.filter(p=>['tree','willow','marshTree','pine','snowpine','ironwoodTree'].includes(p.kind)&&!p.harvested)];
 }
 const ahead=(t,range)=>{const g=off(t.x,hero.x)*hero.face;return g>-30&&g<range&&Math.abs((t.d??t.depth)-hero.depth)<.2;};
 const closest=range=>targets().filter(t=>ahead(t,range)).sort((a,b)=>Math.abs(off(a.x,hero.x))-Math.abs(off(b.x,hero.x)))[0];

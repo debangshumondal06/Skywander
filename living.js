@@ -57,14 +57,14 @@ lady=function(x,y,s=1){
 const SAYS=['Brave knight, please take me to Lanternfall Village.','Lanternfall Village is where I’ll be safe. Please lead me there.','Take me to Lanternfall Village, and I’ll follow you.'];
 
 // Climbing
-const CLIMB={tree:95,pine:95,willow:100,marshTree:95,snowpine:95,deadTree:80,house:92,clanHut:62,tower:104,wall:52,keep:165};
+const CLIMB={tree:95,pine:95,willow:100,marshTree:95,snowpine:95,deadTree:80,house:92,clanHut:62,tower:104,wall:52,keep:165,ironwoodTree:118,guildWorkshop:150,guildRestShelter:112};
 const climbable=()=>props.find(p=>CLIMB[p.kind]&&!p.harvested&&Math.abs(off(p.x,hero.x))<70&&Math.abs(p.d-hero.depth)<.2);
 const busy=()=>!window.lumenStarted||hero.hp<=0||interior||inCave||onTower||tourAt!==null;
 addEventListener('keydown',e=>{
   if((e.code!=='KeyR'&&e.code!=='KeyH')||e.repeat||busy()||hero.mount)return;
   if(perch){perch=null;e.stopImmediatePropagation();return;}
   const p=climbable();
-  if(p){perch={p,h:CLIMB[p.kind]*(p.s||1),t0:elapsed};hero.face=Math.sign(off(p.x,hero.x))||hero.face;showToast('You climb up. Press R or Space to climb down',3);e.stopImmediatePropagation();}
+  if(p){perch={p,h:CLIMB[p.kind]*(p.s||1),t0:elapsed};hero.face=Math.sign(off(p.x,hero.x))||hero.face;showToast(`You climb up. ${touch?'Tap Down or Jump':'Press R, H or Space'} to climb down`,3);e.stopImmediatePropagation();}
   else if(e.code==='KeyH'){showToast('Nothing close enough to climb',2);e.stopImmediatePropagation();}
 },true);
 
@@ -74,19 +74,19 @@ const mkHare=(i)=>{const b=burrows[i%burrows.length];return{x:b+(i%3)*90-60,d:.3
 let hares=Array.from({length:12},(_,i)=>mkHare(i));
 function hareUpdate(h,dt){
   if(h.gone>0){h.gone-=dt;if(h.gone<=0){Object.assign(h,mkHare(h.i));}return;}
-  const near=[Math.abs(off(h.x,hero.x))<250&&Math.abs(h.d-hero.depth)<.4?hero.x:null,...clan.filter(m=>!m.down&&Math.abs(off(h.x,m.x))<150).map(m=>m.x)].find(v=>v!==null);
+  const near=[Math.abs(off(h.x,hero.x))<340&&Math.abs(h.d-hero.depth)<.5?hero.x:null,...clan.filter(m=>!m.down&&Math.abs(off(h.x,m.x))<150).map(m=>m.x)].find(v=>v!==null);
   if(h.st==='hidden'){h.t-=dt;if(h.t<0&&near===undefined){h.st='graze';h.t=3;}return;}
   if(h.st==='graze'||h.st==='alert'){
-    h.t-=dt;if(near!==undefined&&h.st==='graze'){h.st='alert';h.t=.25;h.threat=near;}
-    else if(h.st==='alert'&&h.t<0){h.st='run';h.t=2.5;h.dir=off(h.b,h.x)>0?1:-1;if(Math.sign(off(h.threat,h.x))===h.dir&&Math.abs(off(h.b,h.x))<260)h.dir*=-1;}
+    h.t-=dt;if(near!==undefined&&h.st==='graze'){h.st='alert';h.t=.12;h.threat=near;}
+    else if(h.st==='alert'&&h.t<0){h.st='run';h.t=3.2;h.dir=off(h.b,h.x)>0?1:-1;if(Math.sign(off(h.threat,h.x))===h.dir&&Math.abs(off(h.b,h.x))<260)h.dir*=-1;}
     else if(h.st==='graze'&&h.t<0){h.t=2+Math.random()*3;if(Math.random()<.4){h.face*=-1;h.x+=h.face*20;}}
     return;}
-  h.t-=dt;h.hop+=dt*14;h.x+=h.dir*470*dt;h.face=h.dir;h.d=Math.max(.12,Math.min(.9,h.d+Math.sin(h.hop*.6)*dt*.5));
+  h.t-=dt;h.hop+=dt*14;h.x+=h.dir*320*dt;h.face=h.dir;h.d=Math.max(.12,Math.min(.9,h.d+Math.sin(h.hop*.9+h.i)*dt*.9));
   if(Math.abs(off(h.b,h.x))<25){h.st='hidden';h.t=5+Math.random()*4;h.x=h.b;}else if(h.t<0)h.st='graze',h.t=2;
 }
 function drawHare(h){
   if(h.gone>0||h.st==='hidden'&&false)return;const x=W/2+off(h.x,hero.x);if(x<-40||x>W+40)return;
-  const y=groundY(h.d),s=.55+h.d*.5,run=h.st==='run',nib=h.st==='graze'&&Math.sin(elapsed*9+h.i)>.2,hop=run?Math.abs(Math.sin(h.hop))*14:0;
+  const y=groundY(h.d),s=(.55+h.d*.5)*1.45,run=h.st==='run',nib=h.st==='graze'&&Math.sin(elapsed*9+h.i)>.2,hop=run?Math.abs(Math.sin(h.hop))*14:0;
   if(h.st==='hidden'){c.save();c.translate(x,y);c.scale(s,s);oval(0,0,12,4,'#2a1c14');if(Math.sin(elapsed*3+h.i)>.6){circle(2,-4,2,'#e8e0d0');}c.restore();return;}
   c.save();c.translate(x,y-hop*s);c.scale(s*h.face,s);if(!hop)oval(0,hop,9,2.5,'#0004');
   const st=run?5:0;oval(-4,-8,8,6,'#b99a76');oval(3,-9,6,5,'#c7aa86');circle(-11,-9,3,'#f4efe4');
@@ -142,10 +142,19 @@ function drawShipOutside(f,bob){
   for(let i=0;i<6;i++){circle(sx+36+i*(len-80)/5,y+8,7,'#e8d9b0');circle(sx+36+i*(len-80)/5,y+8,4.5,ship.lamp>.5?'#ffd36b':'#27465a');}
   box(sx,y-30,len,6,'#a9774a');for(let i=0;i<=14;i++)box(sx+4+i*(len-8)/14,y-46,3,16,'#8a5c38');box(sx,y-48,len,4,'#a9774a');
   const mx=sx+len*.45,mh=f-H*.0-hullY(f)+H*.42,ang=ship.mast*.6;
-  stroke('#4a3020',9,mx,y-30,mx,y-30-mh);stroke('#d8ad4c',3,mx-6,y-30-mh*.3,mx+6,y-30-mh*.3);
+  stroke('#352117',13,mx,y-30,mx,y-30-mh);stroke('#a9774a',7,mx-1,y-31,mx-1,y-30-mh);
+  stroke('#e2bd72',2,mx+3,y-31,mx+3,y-30-mh);
+  for(let i=0;i<=7;i++){const yy=y-30-mh*i/7;box(mx-7,yy-2,14,3,i%2?'#d0a256':'#70472b');circle(mx,yy,2,'#efd28a');}
+  stroke('#d8ad4c',3,mx-7,y-30-mh*.3,mx+7,y-30-mh*.3);
   const bx=Math.cos(ang)*mh*.34,by=Math.sin(ang)*mh*.1,top=y-30-mh*.72;
   stroke('#6a4a30',6,mx-bx,top-by,mx+bx,top+by);
-  const sail=.25+ship.sail*.75;poly('#f4ead2dd',mx-bx*sail,top-by*sail+4,mx+bx*sail,top+by*sail+4,mx+bx*sail*.8,y-80+Math.sin(elapsed*2)*3,mx-bx*sail*.8,y-80);
+  const sail=.25+ship.sail*.75,sailBottom=y-80+Math.sin(elapsed*2)*3;
+  poly('#f4ead2dd',mx-bx*sail,top-by*sail+4,mx+bx*sail,top+by*sail+4,mx+bx*sail*.8,sailBottom,mx-bx*sail*.8,y-80);
+  for(let i=1;i<5;i++){const q=i/5;stroke('#b9aa8e99',1.2,mx-bx*sail+(2*bx*sail)*q,top-by*sail+7,mx-bx*sail*.8+(1.6*bx*sail*.8)*q,sailBottom-2);}
+  stroke('#8a6340',3,mx-bx*sail,top-by*sail+4,mx+bx*sail,top+by*sail+4);
+  stroke('#8a6340',3,mx-bx*sail*.8,y-80,mx+bx*sail*.8,sailBottom);
+  for(let i=0;i<5;i++){const q=i/4;circle(mx-bx*sail+(2*bx*sail)*q,top-by*sail+4,2.2,'#b78b50');}
+  stroke('#d9c7a3',1.6,mx,top,mx-bx*sail*.8,y-80);stroke('#d9c7a3',1.6,mx,top,mx+bx*sail*.8,sailBottom);
   poly('#d9444f',mx,top-mh*.28,mx+34+Math.sin(elapsed*5)*5,top-mh*.28+8,mx,top-mh*.28+16);stroke('#4a3020',3,mx,top,mx,top-mh*.28);
   glow(sx+len-30,y-60,50,'#ffd36b');stroke('#d9c7a3',1.4,mx,top-mh*.28,sx+len,y-44);stroke('#d9c7a3',1.4,mx,top-mh*.28,sx,y-44);
   return {sx,y};
@@ -179,18 +188,40 @@ seaView=function(){
 };
 function cabinView(){
   const f=groundY(.6),t=elapsed,sx=o=>W/2+o;
-  box(0,0,W,H,'#3b2416');for(let y=0;y<H;y+=28)box(0,y,W,2,'#241509');
-  for(let x=30;x<W;x+=150){box(x,0,14,f,'#59361f');const px=x+75,py=f-150;circle(px,py,30,'#a9774a');circle(px,py,23,'#6fc3e8');box(px-23,py+6+Math.sin(t*1.6+x)*3,46,16,'#1f6f99');box(px-23,py-6,46,3,'#e8fbff66');}
-  box(0,f,W,H-f,'#6b432a');for(let x=0;x<W;x+=60)box(x,f,2,H-f,'#3d2414');
-  const mx=sx(95),sway=Math.sin(t*1.3)*1.5;box(mx-13,0,26,f,'#4a3020');box(mx-13,0,5,f,'#6a4a30');
-  c.save();c.beginPath();c.rect(mx-18,f-110,36,30);c.clip();c.fillStyle='#d8ad4c';c.translate(mx,0);for(let i=0;i<5;i++){const a=ship.mast*3+i*.9,xx=Math.sin(a)*13;if(Math.cos(a)>0)box(xx-2,f-110,4,30,'#d8ad4c');}c.restore();
-  box(mx-18,f-112,36,4,'#d8ad4c');box(mx-18,f-82,36,4,'#d8ad4c');
+  const wall=c.createLinearGradient(0,0,W,f);wall.addColorStop(0,'#59371f');wall.addColorStop(.52,'#80502b');wall.addColorStop(1,'#462919');box(0,0,W,H,'#28180f');box(0,0,W,f,wall);
+  glow(W*.52,H*.18,Math.min(W,H)*.45,'#e5a653');
+  // Sealed oak wall planks, vertical ribs, pegged joints and crown beams.
+  for(let y=8;y<f;y+=25){const shade=(Math.floor(y/25)%2)?'#6b4226':'#75492a';box(0,y,W,22,shade);stroke('#3e2517',1.6,0,y+22,W,y+22);stroke('#b17c45',1,0,y+2,W,y+2);}
+  for(let x=0;x<=W;x+=Math.max(92,W*.17)){box(x-8,0,16,f,'#4a2c1a');box(x-3,0,4,f,'#a8733c');box(x+5,0,2,f,'#302016');for(let y=35;y<f-20;y+=44){circle(x,y,2.4,'#d0a052');circle(x+4,y+2,1,'#6b4628');}}
+  box(0,0,W,16,'#3b2417');box(0,14,W,5,'#c09253');
+  for(let x=W*.12;x<W;x+=W*.25){poly('#4b2d19',x-10,0,x+10,0,x+3,31,x-4,31);circle(x,20,3,'#dab46b');}
+  // Four closed, brass-rimmed portholes reveal the weather outside but seal the cabin.
+  const portholeY=f*.38,pr=Math.min(W*.043,H*.071),pXs=[W*.16,W*.38,W*.62,W*.84];
+  for(let i=0;i<pXs.length;i++){
+    const px=pXs[i],py=portholeY+Math.sin(t*.4+i)*1.4;
+    c.save();c.beginPath();c.arc(px,py,pr-5,0,Math.PI*2);c.clip();
+    const glass=c.createLinearGradient(px-pr,py-pr,px+pr,py+pr);glass.addColorStop(0,'#b8e5eb');glass.addColorStop(.48,'#5cacc7');glass.addColorStop(1,'#174f72');c.fillStyle=glass;c.fillRect(px-pr,py-pr,pr*2,pr*2);
+    poly('#627b72',px-pr,py+3,px-pr*.48,py-8,px-pr*.1,py-2,px+pr*.32,py-12,px+pr,py+2,px+pr,py+pr,px-pr,py+pr);
+    for(let q=0;q<3;q++){const yy=py+pr*.3+q*5;stroke('#d7f4f5aa',1,px-pr,yy,px+pr,yy+Math.sin(t*1.6+q+i)*1.5);}
+    oval(px-pr*.4,py-pr*.46,pr*.35,pr*.12,'#fff9dc55');c.restore();
+    c.beginPath();c.arc(px,py,pr,0,Math.PI*2);c.strokeStyle='#392416';c.lineWidth=8;c.stroke();c.beginPath();c.arc(px,py,pr-3,0,Math.PI*2);c.strokeStyle='#d8ad5c';c.lineWidth=2.5;c.stroke();
+    for(let b=0;b<8;b++){const a=b*Math.PI/4;circle(px+Math.cos(a)*(pr-4),py+Math.sin(a)*(pr-4),2.2,'#f0d58d');}
+  }
+  // Lantern, mounted securely beneath the roof.
+  const lanternX=W*.91,lanternSwing=Math.sin(t*1.4)*2.5;stroke('#d8bd82',2,lanternX,0,lanternX+lanternSwing,35);box(lanternX-12+lanternSwing,34,24,31,'#49301c');box(lanternX-8+lanternSwing,39,16,20,'#edb853');glow(lanternX+lanternSwing,49,90,'#ffd36b');stroke('#d8ad5c',3,lanternX-14+lanternSwing,35,lanternX+14+lanternSwing,35);
+  // Mast through the cabin with visible grain, collars and a brass gear window.
+  const mx=sx(95),sway=Math.sin(t*1.3)*1.5,mast=c.createLinearGradient(mx-13,0,mx+13,0);mast.addColorStop(0,'#3b2418');mast.addColorStop(.35,'#a9753d');mast.addColorStop(.62,'#d0a05a');mast.addColorStop(1,'#4c2d1b');
+  box(mx-13+sway,0,26,f,mast);stroke('#e0b36c',2,mx-3+sway,0,mx-3+sway,f);stroke('#3b2115',2,mx+8+sway,0,mx+8+sway,f);
+  for(let yy=24;yy<f-120;yy+=76){box(mx-16+sway,yy,32,5,'#51301b');box(mx-16+sway,yy+2,32,1,'#dfb766');circle(mx+sway,yy+2,2,'#f2d68b');}
+  for(let y=42;y<f-125;y+=83){stroke('#d4a15e',1.2,mx-7+sway,y,mx-3+sway,y-18);stroke('#d4a15e',1.2,mx+4+sway,y+21,mx+9+sway,y+4);}
+  c.save();c.beginPath();c.rect(mx-18,f-110,36,30);c.clip();c.fillStyle='#d8ad4c';c.translate(mx+sway,0);for(let i=0;i<5;i++){const a=ship.mast*3+i*.9,xx=Math.sin(a)*13;if(Math.cos(a)>0)box(xx-2,f-110,4,30,'#d8ad4c');}c.restore();
+  box(mx-20,f-114,40,5,'#59361f');box(mx-18,f-112,36,2,'#f0cf77');box(mx-20,f-82,40,5,'#59361f');box(mx-18,f-81,36,2,'#f0cf77');
   const ctl=(o)=>sx(o);
   // bell
   const bx=ctl(-140),bs=Math.sin((t-bellAt)*9)*Math.max(0,1-(t-bellAt)/2)*.5;stroke('#4a3020',4,bx-20,30,bx+20,30);c.save();c.translate(bx,30);c.rotate(bs);stroke('#999',2,0,0,0,18);poly('#d8ad4c',-14,48,-9,18,9,18,14,48);box(-16,46,32,5,'#b8891f');circle(0,54,3,'#555');c.restore();
   // helm
-  const hx=ctl(-40),hy=f-70;box(hx-5,hy,10,70,'#59361f');c.save();c.translate(hx,hy);c.rotate(ship.helm);circle(0,0,28,'#8a5c38');circle(0,0,21,'#3b2416');circle(0,0,7,'#d8ad4c');
-  for(let i=0;i<8;i++){const a=i*Math.PI/4;stroke('#a9774a',4,Math.cos(a)*7,Math.sin(a)*7,Math.cos(a)*33,Math.sin(a)*33);circle(Math.cos(a)*33,Math.sin(a)*33,4,'#d8ad4c');}c.restore();
+  const hx=ctl(-40),hy=f-70;box(hx-11,hy+8,22,62,'#513018');box(hx-6,hy+12,5,54,'#a8753b');box(hx-19,hy+66,38,7,'#d8ad4c');c.save();c.translate(hx,hy);c.rotate(ship.helm);circle(0,0,33,'#392317');circle(0,0,28,'#a8753e');circle(0,0,22,'#4a2b19');
+  for(let i=0;i<8;i++){const a=i*Math.PI/4;stroke('#e1ba69',4,Math.cos(a)*7,Math.sin(a)*7,Math.cos(a)*39,Math.sin(a)*39);circle(Math.cos(a)*39,Math.sin(a)*39,4.5,'#e4bb63');circle(Math.cos(a)*39,Math.sin(a)*39,1.7,'#fff0b3');}circle(0,0,8,'#d8ad4c');circle(0,0,3,'#fff0b3');c.restore();
   // mast lever and sail lever
   const lever=(o,v,col)=>{const lx=ctl(o);box(lx-12,f-8,24,8,'#333');box(lx-3,f-34,6,28,'#222');c.save();c.translate(lx,f-10);c.rotate(v);stroke('#999',5,0,0,0,-58);circle(0,-60,7,col);c.restore();};
   lever(50,ship.mast*.7,'#d9444f');lever(135,-.6+ship.sail*1.2,'#4aa0d9');
@@ -198,6 +229,10 @@ function cabinView(){
   const ax=ctl(200);box(ax-24,f-60,48,10,'#444');box(ax-20,f-50,10,50,'#555');box(ax+10,f-50,10,50,'#555');box(ax-14,f-46,28,34,'#8a5c38');
   for(let i=0;i<6;i++)box(ax-14,f-46+((i*6+ship.anchor*40)%34),28,2,'#59361f');stroke('#777',3,ax+22,f-30,ax+30,f-6);
   for(let i=0;i<4;i++)oval(ax+30,f-4-i*0,5,3,'#888');
+  // Deck-side stores, rope coils and carved details.
+  const crateX=sx(-W*.36);box(crateX,f-58,56,50,'#57351e');box(crateX+4,f-54,48,42,'#9b6937');for(let i=0;i<3;i++)box(crateX+6+i*19,f-54,4,42,'#68401f');box(crateX+2,f-60,52,6,'#d0a054');stroke('#d0a054',2,crateX+8,f-47,crateX+48,f-47);circle(crateX+28,f-41,4,'#e2c279');
+  const coilX=sx(W*.34),coilY=f-17;for(let i=0;i<4;i++){c.beginPath();c.ellipse(coilX,coilY-i*1.4,18-i*2,7-i*.5,0,0,Math.PI*2);c.strokeStyle=i%2?'#c79956':'#754722';c.lineWidth=3;c.stroke();}stroke('#d8b276',2,coilX+17,coilY-4,coilX+27,coilY-18);
+  for(let i=0;i<6;i++){const xx=W*.12+i*W*.15;box(xx,f-4,2,4,'#d8ad4c');}
   // lantern rope
   const lx=ctl(245),sw=Math.sin(t*2)*3;stroke('#d9c7a3',2,lx,0,lx+sw,60);box(lx+sw-7,60,14,18,ship.lamp>.5?'#ffd36b':'#5a4a30');glow(lx+sw,70,ship.lamp*110,'#ffd36b');
   stroke('#d9c7a3',3,lx+sw*.6,78,lx+sw*.6,118);circle(lx+sw*.6,120,4,'#d9c7a3');
@@ -205,7 +240,7 @@ function cabinView(){
   drawHero(sx(off(hero.x,towerX)),f,1.15,0);
   const g=off(hero.x,towerX),k=LC.find(k=>Math.abs(g-k.o)<44);
   c.fillStyle='#fff';c.font='600 13px system-ui';c.textAlign='center';
-  c.fillText(k?`${useKey()}: ${k.name}`:`Aboard the moored ship · door on the left: ${useKey()} to go ashore`,W/2,24,W-20);
+  c.fillText(k?.id==='helm'?`${useKey()}: take the helm · enter the enclosed cockpit`:k?`${useKey()}: ${k.name}`:`Aboard the moored ship · door on the left: ${useKey()} to go ashore`,W/2,24,W-20);
 }
 function actControl(id){
   if(id==='bell'){bellAt=elapsed;showToast('Ding! Ding!',1);}
@@ -229,7 +264,7 @@ drawNavigationHUD=function(){
   if(onTower&&!fort.item&&!fort.tree&&!fort.sea&&princess==='caged')bubble('Defeat the Black Knight, then take me to Lanternfall Village!',W/2+170,groundY(.6)-110);
   if(onTower||inCave)return;
   if(princess==='following'&&elapsed<pSay.until){const mounted=hero.mount;bubble(pSay.text,mounted?W/2:W/2+off(pPos.x,hero.x),(mounted?groundY(hero.depth)-150:groundY(pPos.d)-95));}
-  if(!hero.mount&&!perch&&climbable()){c.save();c.font='600 13px system-ui';c.textAlign='center';const tx=`${touch?'Tap Climb':'R'} to climb this`,w=c.measureText(tx).width+24;
+  if(!hero.mount&&!perch&&climbable()){c.save();c.font='600 13px system-ui';c.textAlign='center';const tx=`${touch?'Tap Climb':'R or H'} to climb this`,w=c.measureText(tx).width+24;
     c.fillStyle='#0a141de0';c.beginPath();c.roundRect(W/2-w/2,H-100,w,26,9);c.fill();c.fillStyle='#fff0c8';c.fillText(tx,W/2,H-82);c.restore();}
 };
 document.head.insertAdjacentHTML('beforeend',`<style>
@@ -246,7 +281,13 @@ toggleMap=function(){lvMap();if(guide.hidden)return;const here=regionAt(hero.x);
     return `<div class="lvcard${i===here?' here':''}" style="border-left-color:${rgb(r.ground.map(v=>v*.75))}"><b>${seen?icons[i]:'❔'}</b><span>${i+1}. ${seen?r.name:'Uncharted'}</span>${i===here?'<em>📍 You are here</em>':''}${i===2&&hasMap?'<em>⚓ Sea Cliff and waterfall</em>':''}${i===7&&!seen?'<em>A cloak is rumoured</em>':''}</div>`;}).join('')+'<p>Tap anywhere to close the map</p>';};
 
 // Help chart and the Android Climb button
-helpBox.innerHTML=helpBox.innerHTML.replace('<tr><td colspan="3">','<tr><td>R</td><td>Climb</td><td>Climb a nearby tree, house or fort. Press again, or Space, to climb down. With nothing near, R eats food as before</td></tr><tr><td colspan="3">');
-{const pad=document.getElementById('move');if(pad){pad.insertAdjacentHTML('beforeend','<button data-key="KeyH" style="grid-area:1/1" aria-label="Climb">Climb</button>');
-  const b=pad.lastElementChild,send=(t)=>dispatchEvent(new KeyboardEvent(t,{code:'KeyH'}));
-  b.addEventListener('pointerdown',e=>{e.preventDefault();send('keydown');});b.addEventListener('pointerup',()=>send('keyup'));b.addEventListener('pointercancel',()=>send('keyup'));b.addEventListener('contextmenu',e=>e.preventDefault());}}
+helpBox.innerHTML=helpBox.innerHTML.replace('<tr><td colspan="3">','<tr><td>R or H</td><td>Climb</td><td>Climb a nearby tree, house or hut. Press again, or Jump, to climb down. On Android the Climb button sits beside the arrows (it turns gold when something is close, and reads Down while you are up). With nothing to climb, R still eats</td></tr><tr><td colspan="3">');
+{const pad=document.getElementById('move');
+  if(pad){pad.insertAdjacentHTML('beforeend','<button id="climbBtn" data-key="KeyH" style="grid-area:1/1" aria-label="Climb">Climb</button>');
+    // index.html already wires every [data-key] button to keyboard events. This button used to get a second set of
+    // listeners here, so one tap fired H twice: climb up, then straight back down. No extra listeners now.
+    const cb=pad.lastElementChild,css=document.createElement('style');
+    css.textContent='#climbBtn{border-color:#ffe29a!important;font-size:12px!important;transition:background .15s,transform .15s}#climbBtn.ready{background:#d9a93acc!important;color:#10183a!important;animation:climbPulse 1s infinite}#climbBtn.up{background:#3a8f6acc!important}@keyframes climbPulse{50%{transform:scale(1.12)}}';
+    document.head.appendChild(css);
+    setInterval(()=>{const up=!!perch,can=!up&&window.lumenStarted&&!hero.mount&&!busy()&&!!climbable();
+      cb.textContent=up?'Down':'Climb';cb.classList.toggle('up',up);cb.classList.toggle('ready',!!can);},150);}}

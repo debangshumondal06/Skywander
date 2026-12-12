@@ -4,18 +4,18 @@ let HD={house:null,heads:{deer:0,horse:0,king:0}};
 try{const d=JSON.parse(localStorage.getItem(HKEY)||'null');if(d&&d.heads)HD=d;}catch(_){}
 const saveHouse=()=>{try{localStorage.setItem(HKEY,JSON.stringify(HD));}catch(_){}};
 addEventListener('beforeunload',saveHouse);
-const COVER=['tree','willow','marshTree','pine','snowpine','house','keep','tower','wall','clanHut','woodhouse','stable','restroom','treehouse','cave','cliff'];
+const COVER=['tree','willow','marshTree','pine','snowpine','ironwoodTree','house','keep','tower','wall','clanHut','woodhouse','stable','restroom','treehouse','cave','cliff','guildRestShelter'];
 let hProp=null,houseHitAt=-9,wxAudio=null,exposed=0,seenCorpse=new WeakSet(),kingSeen=false;
-const WX={mode:'clear',t:30,k:0,thunder:5,flash:0,bolt:null,shake:0,boomAt:-1};
+const WX={mode:'clear',t:180,k:0,thunder:5,flash:0,bolt:null,shake:0,boomAt:-1};
 CLIMB.woodhouse=95;
 
 // Weather
-const WSEQ=[['clear',60,95],['rain',20,30],['storm',55,80],['rain',12,18]];let wIdx=0;
+const WSEQ=[['clear',180,180],['rain',20,30],['storm',55,80],['rain',12,18]];let wIdx=0;
 function boom(){
   if(!window.lumenSfxOn)return;
   try{wxAudio??=new AudioContext();const n=wxAudio.sampleRate*1.6,b=wxAudio.createBuffer(1,n,wxAudio.sampleRate),d=b.getChannelData(0);
     for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2.2);
-    const s=wxAudio.createBufferSource(),f=wxAudio.createBiquadFilter(),g=wxAudio.createGain();f.type='lowpass';f.frequency.value=260;g.gain.value=.9;
+    const s=wxAudio.createBufferSource(),f=wxAudio.createBiquadFilter(),g=wxAudio.createGain();f.type='lowpass';f.frequency.value=260;g.gain.value=aboard?0.16:0.9;
     s.buffer=b;s.connect(f);f.connect(g);g.connect(wxAudio.destination);s.start();}catch(_){}
 }
 function makeBolt(x){
@@ -28,8 +28,8 @@ function thunderClap(){
   const h=HD.house;let x=W*(.15+Math.random()*.7);
   if(h){const hx=W/2+off(h.x,hero.x);if(hx>40&&hx<W-40)x=hx;}
   WX.bolt=makeBolt(x);
-  if(h){houseHitAt=elapsed;h.hp=Math.max(0,h.hp-12);saveHouse();
-    showToast(h.hp?`Lightning struck your house · life ${h.hp}%`:'Your house is badly damaged. Repair it from the Backpack',4);}
+  if(h){houseHitAt=elapsed;h.hp=Math.max(0,h.hp-5);saveHouse();
+    showToast(h.hp?`Lightning struck your house · -5% · life ${h.hp}%`:'Your house is badly damaged. Repair it from the Backpack',4);}
 }
 const sheltered=()=>inCave||onTower||props.some(p=>COVER.includes(p.kind)&&!p.harvested&&Math.abs(off(p.x,hero.x))<85&&Math.abs(p.d-hero.depth)<.22&&!(p.kind==='woodhouse'&&p.hp<=0));
 function updateWeather(dt){
@@ -164,8 +164,8 @@ function improve(){
 }
 function maintain(){
   const h=HD.house;if(!h)return;if(!nearHouse(320))return showToast('Walk back to your house to repair it');
-  if(pack.wood<6||pack.meat<3)return showToast('Repairs need 6 wood and 3 meat');
-  pack.wood-=6;pack.meat-=3;h.hp=100;saveHouse();showToast('House repaired · life 100%');notifyInventory();
+  if(pack.wood<5)return showToast('Repairs need 5 wood');
+  pack.wood-=5;h.hp=100;saveHouse();showToast('House repaired · life 100%');notifyInventory();
 }
 const FURN={chair:[8,2],bed:[12,1],table:[11,1]};
 function craft(k){
@@ -197,7 +197,7 @@ setInterval(()=>{
   setBtn(shBtn,!h?'Improve shelter · build a house (20 wood)':h.storeys>=5?'House has five storeys':`Improve shelter · add storey ${h.storeys+1} (15 wood)`,!h?pack.wood<20:h.storeys>=5||pack.wood<15);
   const info=$('houseInfo'),txt=h?`🏠 ${h.storeys} storey${h.storeys>1?'s':''} · life ${h.hp}% · furniture ${h.furn.chair}/${h.furn.bed}/${h.furn.table} (chair/bed/table)`:'🏠 No house yet. Stand on dry land and press Improve shelter.';
   if(info.textContent!==txt)info.textContent=txt;
-  setBtn($('repairBtn'),'Repair house · 6 wood + 3 meat',!h||pack.wood<6||pack.meat<3||h.hp>=100);
+  setBtn($('repairBtn'),'Repair house · 5 wood',!h||pack.wood<5||h.hp>=100);
   setBtn($('chairBtn'),'Craft chair · 8 wood',!h||pack.wood<8);setBtn($('bedBtn'),'Craft bed · 12 wood',!h||pack.wood<12);setBtn($('tableBtn'),'Craft table · 11 wood',!h||pack.wood<11);
   for(const [k,n] of [['deer','Deer'],['horse','Horse'],['king','Dragon King']])setBtn($(k+'Btn'),`Mount ${n} head · 2 meat (heads: ${HD.heads[k]})`,!h||!HD.heads[k]||pack.meat<2);
 },250);
@@ -208,13 +208,13 @@ const hsUse=use;
 use=function(){
   if(onTower&&fort.house){const g=off(hero.x,towerX);if(g<-220){onTower=false;hero.x=towerX;hero.depth=.55;}return true;}
   if(!onTower&&!hero.mount&&nearHouse(95)){
-    if(HD.house.hp<=0){showToast('Your house is wrecked. Repair it from the Backpack (6 wood, 3 meat)',4);return true;}
+    if(HD.house.hp<=0){showToast('Your house is wrecked. Repair it from the Backpack (5 wood)',4);return true;}
     fort={x:HD.house.x,house:true};towerX=HD.house.x;onTower=true;hero.x=towerX-260;hero.depth=.6;chat=null;return true;}
   return hsUse();
 };
 const hsNew=window.lumenGame.newRun,hsResume=window.lumenGame.resume;
-window.lumenGame.newRun=window.lumenGame.restart=()=>{hsNew();WX.mode='clear';WX.t=30;WX.k=0;wIdx=0;syncProp();};
-window.lumenGame.resume=()=>{const ok=hsResume();if(ok){WX.mode='clear';WX.t=30;WX.k=0;wIdx=0;}syncProp();return ok;};
+window.lumenGame.newRun=window.lumenGame.restart=()=>{hsNew();WX.mode='clear';WX.t=180;WX.k=0;wIdx=0;syncProp();};
+window.lumenGame.resume=()=>{const ok=hsResume();if(ok){WX.mode='clear';WX.t=180;WX.k=0;wIdx=0;}syncProp();return ok;};
 let syncT=0,saveT=5;
 const hsUpdate=update;
 update=function(dt){

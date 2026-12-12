@@ -91,9 +91,12 @@
                   .sceneScreen{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:24px;overflow:hidden;background:radial-gradient(ellipse at 50% 35%,#4d6573,#17283a 66%,#0b1424)}
                   .sceneScreen[hidden]{display:none}
                   .sceneArt{position:absolute;inset:0;overflow:hidden}
-                  .sceneArt img{width:100%;height:100%;object-fit:cover;object-position:center;filter:brightness(.62) saturate(.9)}
+                  .sceneArt img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center}.sceneArt .sceneTint{filter:none;opacity:.25}.sceneArt .sceneWorld{filter:brightness(.72) saturate(.9)}
+                  .sceneScreen{transition:opacity .48s ease,transform .48s ease}.sceneScreen.is-exiting{opacity:0;transform:scale(1.025);pointer-events:none}
+                  .sceneScreen:not([hidden]) .sceneCard{animation:sceneCardIn .65s cubic-bezier(.2,.75,.2,1) both}
+                  @keyframes sceneCardIn{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
                   .sceneArt:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#07101a22,#07101a88)}
-                  .sceneCard{position:relative;width:min(560px,94vw);padding:clamp(24px,5vw,46px);border:1px solid #fff4;border-radius:24px;background:#101a25c9;box-shadow:0 24px 90px #0008;color:#fff7e6;text-align:center;backdrop-filter:blur(10px)}
+                  .sceneCard{position:relative;width:min(560px,94vw);padding:clamp(24px,5vw,46px);border:1px solid #fff4;border-radius:24px;background:#101a2570;box-shadow:0 24px 90px #0006;color:#fff7e6;text-align:center;backdrop-filter:blur(2px)}
                   .sceneEyebrow{margin:0 0 12px;color:#f2ce7c;font:700 11px/1.4 system-ui,sans-serif;letter-spacing:.22em;text-transform:uppercase}
                   .sceneCard h2{margin:0 0 12px;font:400 clamp(34px,7vw,58px)/1.05 Georgia,serif}
                   .sceneCard p{position:static;width:auto;margin:0 auto 24px;color:#f2eee3;font:15px/1.6 system-ui,sans-serif;text-shadow:none}
@@ -102,13 +105,17 @@
                   .sceneAction:hover{filter:brightness(1.07);transform:translateY(-1px)}
                   .sceneAction.secondary{margin-top:10px;border-color:#ffffff66;background:#ffffff18;color:#fff7e6;box-shadow:none}
                   @media(max-width:600px){.sceneScreen{padding:16px}.sceneCard{padding:28px 22px}.sceneCard p{font-size:14px}}
+                  #hintToggle{position:fixed;z-index:8;top:calc(14px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));min-width:46px;min-height:46px;border:1px solid #f5dda4;border-radius:50%;background:#17243bdd;color:#fff1c7;font:700 22px Georgia,serif;box-shadow:0 4px 18px #0006;touch-action:manipulation;cursor:pointer}
+                  #hintPanel{position:fixed;z-index:8;top:calc(68px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));width:min(310px,calc(100vw - 28px));padding:16px 18px;border:1px solid #f5dda477;border-radius:15px;background:#17243bee;color:#fff8e8;box-shadow:0 10px 32px #0008;font:14px/1.5 system-ui,sans-serif}
+                  #hintPanel[hidden]{display:none}#hintPanel strong{display:block;margin-bottom:6px;color:#f5dda4;font:700 12px system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase}#hintPanel p{margin:0}#hintPanel small{display:block;margin-top:10px;color:#e8dfc8;font-size:11px}
+                  @media(max-width:600px){#hintToggle{top:calc(10px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));min-width:44px;min-height:44px}#hintPanel{top:calc(62px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right))}}
          </style>
 </head>
 
 <body>
          <canvas id="world" aria-label="2D open world. Use arrow keys or on-screen buttons to roam."></canvas>
          <h1 id="place">Meadow</h1>
-         <p id="help">Arrows/WASD: move · Shift: run · Space: jump/glide · E: use/enter · F: fish/search/strike · Z: dodge roll · Q: bow · C: flame · G: wood · B: backpack · R: eat · T: time</p>
+         <p id="help">Arrows/WASD: move · Shift: run · Space: jump/glide · E: use/enter · F: fish/search/strike · Z: dodge roll · H: climb · Q: bow · V: shield · X: sling · C: flame · G: wood · B: backpack · R: eat · T: time</p>
 
          <div class="pad" id="move">
                   <button data-key="ArrowUp" style="grid-area:u" aria-label="Move farther">▲</button>
@@ -132,7 +139,7 @@
                   <button data-key="KeyX">Sling</button>
          </div>
          <div class="sceneScreen" id="welcomeScreen" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
-                  <div class="sceneArt"><img id="welcomeArtwork" src="assets/image1.png" alt="Welcome home scene"></div>
+                  <div class="sceneArt" aria-hidden="true"><img class="sceneTint" src="assets/intro.jpg" alt=""><img id="welcomeArtwork" class="sceneWorld" src="assets/image1.png" alt="Welcome home scene"></div>
                   <section class="sceneCard"><p class="sceneEyebrow">A Lumen Trail Adventure</p><h2 id="welcomeTitle">Welcome Home</h2>
                            <p>Find your way through wild lands, hidden shelters, and new horizons.</p>
                            <button class="sceneAction" id="startJourney" type="button">Start Journey</button>
@@ -146,8 +153,25 @@
                            <button class="sceneAction" id="restartJourney" type="button">Restart Now</button>
                   </section>
          </div>
+         <div class="introScreen" id="introScreen" role="dialog" aria-modal="true" aria-labelledby="introTitle">
+                  <div class="introBackground" aria-hidden="true"><img class="introBase" src="assets/intro.png" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><img class="introWorld" src="assets/image1.png" alt=""></div>
+                  <div class="introVignette" aria-hidden="true"></div>
+                  <div class="introStars" aria-hidden="true"></div>
+                  <div class="introContent">
+                           <div class="introEyebrow">A fantasy adventure awaits</div>
+                           <div class="introEmblem" aria-hidden="true"><span></span></div>
+                           <h2 id="introTitle" class="introTitle">SKYWANDER</h2>
+                           <div class="introSubtitle">Across wild lands, beyond the known horizon</div>
+                           <div class="introLoading" aria-hidden="true"><span></span></div>
+                           <div class="introLoadingLabel" aria-live="polite">Preparing your journey<span class="introDots">...</span></div>
+                           <button class="introContinue" id="enterIntro" type="button">Enter the Horizon</button>
+                  </div>
+                  <footer class="introFooter">Game-play made by Debangshu</footer>
+         </div>
          <audio id="backgroundMusic" src="assets/music.mp3" preload="auto" loop></audio>
          <div id="rotate">Turn your phone sideways to play</div>
+         <button id="hintToggle" type="button" aria-label="Open gameplay hints" aria-expanded="false" aria-controls="hintPanel" title="Gameplay hints">?</button>
+         <aside id="hintPanel" role="status" aria-live="polite" hidden><strong>Trail hints</strong><p id="hintText"></p><small>Optional · tap ? again or press Escape to close</small></aside>
 
          <script src="game.js"></script>
          <script src="mobile.js"></script>
@@ -165,6 +189,10 @@
          <script src="dream.js"></script>
          <script src="living.js"></script>
          <script src="house.js"></script>
+         <script src="homestead.js"></script>
+         <script src="cockpit.js"></script>
+         <script src="industry.js"></script>
+         <script src="timberwood.js"></script>
          <script>
                   // Touch buttons send the same key events as a keyboard.
                   const send = (type, code) => dispatchEvent(new KeyboardEvent(type, { code }));
@@ -187,12 +215,54 @@
                            }
                            imageFallback('welcomeArtwork','assets/image1.png');
                            imageFallback('gameOverArtwork','assets/gameover.png');
-                           function begin(){welcome.hidden=true;gameOver.hidden=true;window.lumenStarted=true;music.volume=.45;const playing=music.play();if(playing&&playing.catch)playing.catch(()=>{});}
+                           function fadeOut(screen,after){if(screen.dataset.transitioning==='true')return;screen.dataset.transitioning='true';screen.classList.add('is-exiting');window.setTimeout(()=>{screen.hidden=true;screen.classList.remove('is-exiting');delete screen.dataset.transitioning;if(after)after();},480);}
+                           // newRun()/resume() may set lumenStarted before this function runs.
+                           // Gate on the transition to avoid leaving the welcome screen stuck.
+                           function begin(){if(welcome.dataset.transitioning==='true')return;gameOver.hidden=true;window.lumenStarted=true;music.volume=.45;const playing=music.play();if(playing&&playing.catch)playing.catch(()=>{});fadeOut(welcome);}
                            document.getElementById('startJourney').addEventListener('click',()=>{window.lumenGame.newRun();begin();});
                            continueButton.hidden=!window.lumenGame.hasSave();
                            continueButton.addEventListener('click',()=>{if(window.lumenGame.resume())begin();else continueButton.hidden=true;});
                            document.getElementById('restartJourney').addEventListener('click',()=>{window.lumenGame.newRun();begin();});
                            window.addEventListener('lumen:gameover',()=>{gameOver.hidden=false;music.pause();});
+                  })();
+         </script>
+         <script>
+                  document.getElementById('enterIntro').addEventListener('click',()=>{
+                           const intro=document.getElementById('introScreen');
+                           if(intro.dataset.transitioning==='true')return;
+                           intro.dataset.transitioning='true';intro.classList.add('is-exiting');
+                           window.setTimeout(()=>{intro.hidden=true;intro.classList.remove('is-exiting');delete intro.dataset.transitioning;document.getElementById('startJourney').focus({preventScroll:true});},480);
+                  });
+         </script>
+         <script>
+                  (()=>{
+                           const button=document.getElementById('hintToggle'),panel=document.getElementById('hintPanel'),text=document.getElementById('hintText');
+                           function contextHint(){
+                                    if(!window.lumenStarted)return 'Start your journey to receive a hint for the place you are exploring.';
+                                    if(typeof window.ironwoodHint==='function'){const guild=window.ironwoodHint();if(guild)return guild;}
+                                    if(typeof hero!=='undefined'&&hero.hp<=0)return 'You are down. Press R or tap Eat to recover, then explore again.';
+                                    if(typeof tourAt!=='undefined'&&tourAt!==null)return 'Enjoy the dragon tour. Press E or tap Use to land when you are ready.';
+                                    if(typeof aboard!=='undefined'&&aboard)return 'You are aboard the moored ship. Use the door on the left to go ashore; the helm is for the enclosed cockpit.';
+                                    if(typeof interior!=='undefined'&&interior)return interior.looted?'This shelter cache has been searched. Press E or tap Use to return to the trail.':'Press F or tap Fish/Hit to search the cache, then E or Use to leave.';
+                                    if(typeof inCave!=='undefined'&&inCave)return 'Watch the cave dragon’s movement, dodge with Z or Roll, then strike with F or Fish/Hit.';
+                                    if(typeof onTower!=='undefined'&&onTower){if(typeof fort!=='undefined'&&fort.sea)return 'At the cliffside ship: move to the gangplank on the right and press E or tap Use to board.';if(typeof fort!=='undefined'&&fort.tree)return 'At the treehouse: explore the wizard’s story nearby, visit the far-right edge for the dragon tour, or use the stairs to leave.';return 'Explore the lookout. Use E or tap Use near the stairs or nearby points of interest.';}
+                                    if(typeof hero!=='undefined'&&hero.mount)return hero.mount.type==='dragon'?'You are flying. Use Space or Jump to glide; press E or Use to dismount.':'You are riding. Press E or tap Use to dismount.';
+                                    if(typeof nearestShelter==='function'){const shelter=nearestShelter(155);if(shelter)return shelter.looted?'Shelter nearby: press E or tap Use to enter; its cache is already empty.':'Shelter nearby: press E or tap Use to enter, then F or Fish/Hit to search.';}
+                                    if(typeof props!=='undefined'&&typeof svDistance==='function'){
+                                             const npc=props.filter(p=>['trailGuide','angler','lorekeeper'].includes(p.kind)).map(p=>({p,d:svDistance(p.x,p.d)})).filter(o=>o.d<145).sort((a,b)=>a.d-b.d)[0];
+                                             if(npc)return `Speak with ${npc.p.name}: press E or tap Use to hear their request and learn how to help.`;
+                                             const page=props.find(p=>['lorePage','marshWisp'].includes(p.kind)&&!p.picked&&svDistance(p.x,p.d)<125);if(page)return 'A discovery is close. Press E or tap Use to inspect and add it to your journal.';
+                                             const gate=props.find(p=>p.kind==='ravineGate'&&svDistance(p.x,p.d)<170);if(gate)return 'A canyon fissure is nearby. Build speed and jump with Space or Jump to cross it.';
+                                    }
+                                    if(typeof nearestFlower==='function'&&nearestFlower(72))return 'A flower is nearby. Walk close to gather it; use E or Use to pluck when prompted.';
+                                    if(typeof nearFishingWater==='function'&&nearFishingWater())return 'At the water’s edge, use F or Fish/Hit to cast your line. Wait for a bite.';
+                                    if(typeof nearestMount==='function'){const mount=nearestMount();if(mount)return `A ${mount.type} is close. Press E or tap Use to ride.`;}
+                                    return 'Explore freely. Walk with the arrows or direction pad; look for nearby prompts, characters, shelters, and glowing discoveries. Open the map with M.';
+                           }
+                           function setOpen(open){panel.hidden=!open;button.setAttribute('aria-expanded',String(open));button.setAttribute('aria-label',open?'Close gameplay hints':'Open gameplay hints');if(open)text.textContent=contextHint();}
+                           button.addEventListener('click',()=>setOpen(panel.hidden));
+                           window.addEventListener('keydown',e=>{if(e.code==='Escape'&&!panel.hidden){setOpen(false);return;}if(e.code==='KeyI'&&!e.repeat){setOpen(panel.hidden);}});
+                           window.setInterval(()=>{if(!panel.hidden)text.textContent=contextHint();},700);
                   })();
          </script>
          

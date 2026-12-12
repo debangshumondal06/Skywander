@@ -42,7 +42,8 @@ const regions = [
   { name:'Goldengrass Plains', ground:[196,170,70], sky:[170,208,232], accent:'#ffe36e', kind:'grass' },
   { name:'Ironwatch Fort', ground:[112,116,92], sky:[150,176,196], accent:'#c9d3dd', kind:'fort' },
   { name:'Hollow Cemetery', ground:[76,88,80], sky:[116,122,156], accent:'#b7c4d8', kind:'cemetery' },
-  { name:'Dragonspine Trail', ground:[124,108,100], sky:[170,140,150], accent:'#ff9a6a', kind:'mountain' }
+  { name:'Dragonspine Trail', ground:[124,108,100], sky:[170,140,150], accent:'#ff9a6a', kind:'mountain' },
+  { name:'Timberwood Works', ground:[102,112,77], sky:[150,177,190], accent:'#d5a56a', kind:'ironwood' }
 ];
 const WORLD = SEGMENT * regions.length;
 const wrap = v => ((v % WORLD) + WORLD) % WORLD;
@@ -51,7 +52,7 @@ let seed = 876541;
 const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
 const props = [];
 regions.forEach((r, ri) => {
-  const count = r.kind === 'village' ? 18 : r.kind === 'lake' ? 46 : 58;
+  const count = r.kind === 'village' ? 18 : r.kind === 'lake' ? 46 : r.kind === 'ironwood' ? 28 : 58;
   for (let i = 0; i < count; i++) {
     const depth = rand();
     let kind = r.kind;
@@ -67,12 +68,13 @@ regions.forEach((r, ri) => {
     if(r.kind==='fort') kind=rand()<.5?'wall':'tower';
     if(r.kind==='cemetery') kind=rand()<.8?'grave':'deadTree';
     if(r.kind==='mountain') kind='boulder';
+    if(r.kind==='ironwood') kind=rand()<.42?'ironwoodTree':rand()<.54?'cutStump':'timberLog';
     props.push({ id:props.length, x:ri*SEGMENT+80+rand()*(SEGMENT-160), d:depth, kind, picked:false, s:.68+rand()*.83,
       phase:rand()*Math.PI*2, hue:rand()*360 });
   }
   // Small foreground details provide scale and texture.
-  for (let i=0;i<105;i++) props.push({ x:ri*SEGMENT+rand()*SEGMENT, d:.7+rand()*.3,
-    kind:r.kind==='grass'?'grass':r.kind==='fort'||r.kind==='cemetery'||r.kind==='mountain'?'pebble':r.kind==='snow'?'ice':r.kind==='desert'||r.kind==='canyon'?'pebble':'flower',
+  for (let i=0;i<(r.kind==='ironwood'?64:105);i++) props.push({ x:ri*SEGMENT+rand()*SEGMENT, d:.7+rand()*.3,
+    kind:r.kind==='ironwood'?'timberChip':r.kind==='grass'?'grass':r.kind==='fort'||r.kind==='cemetery'||r.kind==='mountain'?'pebble':r.kind==='snow'?'ice':r.kind==='desert'||r.kind==='canyon'?'pebble':'flower',
     id:props.length, picked:false, s:.45+rand()*.85, phase:rand()*6, hue:rand()*360 });
 });
 props.push({id:props.length,x:landmarks.restroom.x,d:landmarks.restroom.depth,kind:'restroom',s:1,hue:0});
@@ -429,6 +431,7 @@ let slashAt=-9;
 addEventListener('keydown',e=>{if(e.code==='KeyF'&&!e.repeat)slashAt=elapsed;});
 
 function drawHero(x,y,s,lift=0){
+  if(window.twShelterPose&&window.twShelterPose(x,y,s,lift))return;
   oval(x,y,25*s*(1-Math.min(hero.z/420,.6)),6*s,'#06131d55');
   c.save();c.translate(x,y-hero.z*s-lift);c.scale(s*hero.face,s);
   const riding=!!hero.mount, moving=hero.moving||hero.z>0;
