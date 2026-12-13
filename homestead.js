@@ -225,7 +225,7 @@ update=function(dt){
   for(const w of [...fires]){w.t+=dt;w.x+=w.dir*330*dt;
     if(Math.abs(off(w.x,hero.x))<45&&Math.abs(w.d-hero.depth)<.2&&hero.z<50){drop(fires,w);hurt(6,w.dir,'Dragon fire');}
     else if(w.t>.9)drop(fires,w);}
-  for(let i=wildLater.length-1;i>=0;i--)if(elapsed>wildLater[i]){wildLater.splice(i,1);wild.push({x:wrap(hero.x+W*1.4*(Math.random()<.5?-1:1)),d:.35,face:1,phase:Math.random()*6,air:1.8,t:5,land:false});}
+  for(let i=wildLater.length-1;i>=0;i--)if(elapsed>wildLater[i]&&!window.skyIsland){wildLater.splice(i,1);wild.push({x:wrap(hero.x+W*1.4*(Math.random()<.5?-1:1)),d:.35,face:1,phase:Math.random()*6,air:1.8,t:5,land:false});}
 };
 const dragHero=drawHero;
 drawHero=function(x,y,s,lift=0){

@@ -107,7 +107,7 @@
                   @media(max-width:600px){.sceneScreen{padding:16px}.sceneCard{padding:28px 22px}.sceneCard p{font-size:14px}}
                   #hintToggle{position:fixed;z-index:8;top:calc(14px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));min-width:46px;min-height:46px;border:1px solid #f5dda4;border-radius:50%;background:#17243bdd;color:#fff1c7;font:700 22px Georgia,serif;box-shadow:0 4px 18px #0006;touch-action:manipulation;cursor:pointer}
                   #hintPanel{position:fixed;z-index:8;top:calc(68px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));width:min(310px,calc(100vw - 28px));padding:16px 18px;border:1px solid #f5dda477;border-radius:15px;background:#17243bee;color:#fff8e8;box-shadow:0 10px 32px #0008;font:14px/1.5 system-ui,sans-serif}
-                  #hintPanel[hidden]{display:none}#hintPanel strong{display:block;margin-bottom:6px;color:#f5dda4;font:700 12px system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase}#hintPanel p{margin:0}#hintPanel small{display:block;margin-top:10px;color:#e8dfc8;font-size:11px}
+                  #hintPanel[hidden]{display:none}#hintPanel #hintText{position:static;width:auto;text-align:left;font:13px/1.55 system-ui,sans-serif;text-shadow:none;white-space:pre-line;pointer-events:auto}#hintPanel strong{display:block;margin-bottom:6px;color:#f5dda4;font:700 12px system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase}#hintPanel p{margin:0}#hintPanel small{display:block;margin-top:10px;color:#e8dfc8;font-size:11px}
                   @media(max-width:600px){#hintToggle{top:calc(10px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));min-width:44px;min-height:44px}#hintPanel{top:calc(62px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right))}}
          </style>
 </head>
@@ -139,7 +139,7 @@
                   <button data-key="KeyX">Sling</button>
          </div>
          <div class="sceneScreen" id="welcomeScreen" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
-                  <div class="sceneArt" aria-hidden="true"><img class="sceneTint" src="assets/intro.jpg" alt=""><img id="welcomeArtwork" class="sceneWorld" src="assets/image1.png" alt="Welcome home scene"></div>
+                  <div class="sceneArt" aria-hidden="true"><img class="sceneTint" src="assets/intro.png" alt=""><img id="welcomeArtwork" class="sceneWorld" src="assets/image1.png" alt="Welcome home scene"></div>
                   <section class="sceneCard"><p class="sceneEyebrow">A Lumen Trail Adventure</p><h2 id="welcomeTitle">Welcome Home</h2>
                            <p>Find your way through wild lands, hidden shelters, and new horizons.</p>
                            <button class="sceneAction" id="startJourney" type="button">Start Journey</button>
@@ -192,8 +192,13 @@
          <script src="homestead.js"></script>
          <script src="cockpit.js"></script>
          <script src="industry.js"></script>
-         <script src="timberwood.js"></script>
-         <script>
+                 <script src="timberwood.js"></script>
+                 <script src="lifeline.js"></script>
+                 <script src="island-landscapes/islands.js"></script>
+                 <script src="seabeast.js"></script>
+<script src="shipart.js"></script>
+<script src="voyage.js"></script>
+                 <script>
                   // Touch buttons send the same key events as a keyboard.
                   const send = (type, code) => dispatchEvent(new KeyboardEvent(type, { code }));
                   document.querySelectorAll('[data-key]').forEach(b => {
@@ -242,7 +247,10 @@
                                     if(typeof window.ironwoodHint==='function'){const guild=window.ironwoodHint();if(guild)return guild;}
                                     if(typeof hero!=='undefined'&&hero.hp<=0)return 'You are down. Press R or tap Eat to recover, then explore again.';
                                     if(typeof tourAt!=='undefined'&&tourAt!==null)return 'Enjoy the dragon tour. Press E or tap Use to land when you are ready.';
-                                    if(typeof aboard!=='undefined'&&aboard)return 'You are aboard the moored ship. Use the door on the left to go ashore; the helm is for the enclosed cockpit.';
+                                    const sv=window.skywanderVoyage&&window.skywanderVoyage.state;
+                                    if(sv&&sv.land)return 'On '+sv.land.name+': move, run, jump, roll, fight and open the backpack exactly as on the mainland. Your ship waits at the '+(sv.moorSide<0?'western':'eastern')+' shore jetty (an arrow points to it). Walk onto the jetty and press E / Use to board. T changes the time of day.';
+                                    if(sv&&typeof aboard!=='undefined'&&aboard&&typeof onTower!=='undefined'&&onTower&&(sv.deck||(typeof cockpit!=='undefined'&&cockpit)))return 'SHIP CONTROLS\n◀ ▶ steer · ▲ ▼ throttle\nSail (F): set for speed, furl for easier steering\nAnchor (C): holds the ship; throttle raises it\nReturn (H): autopilot to Sea Cliff; press again or steer to cancel\nUse (E): Helm / Deck / Moor\nExplore (X): appears near an island; one press lands you\nTime (T): change the time of day\nThe arrow and label at the top always point to Sea Cliff.';
+                                    if(typeof aboard!=='undefined'&&aboard)return 'You are aboard the Sea Cliff ship. Use the helm to enter the cockpit; steer with left/right and throttle with up/down. Press Use to step onto the deck, moor gently at a rocky island shore, and explore. Sail back toward the Sea Cliff to return.';
                                     if(typeof interior!=='undefined'&&interior)return interior.looted?'This shelter cache has been searched. Press E or tap Use to return to the trail.':'Press F or tap Fish/Hit to search the cache, then E or Use to leave.';
                                     if(typeof inCave!=='undefined'&&inCave)return 'Watch the cave dragon’s movement, dodge with Z or Roll, then strike with F or Fish/Hit.';
                                     if(typeof onTower!=='undefined'&&onTower){if(typeof fort!=='undefined'&&fort.sea)return 'At the cliffside ship: move to the gangplank on the right and press E or tap Use to board.';if(typeof fort!=='undefined'&&fort.tree)return 'At the treehouse: explore the wizard’s story nearby, visit the far-right edge for the dragon tour, or use the stairs to leave.';return 'Explore the lookout. Use E or tap Use near the stairs or nearby points of interest.';}

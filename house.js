@@ -233,7 +233,7 @@ const hsHUD=drawNavigationHUD;
 drawNavigationHUD=function(){
   hsHUD();
   if(onTower&&fort.house)houseView();
-  if(WX.mode==='storm'&&WX.k>.4&&!inCave&&tourAt===null){
+  if(WX.mode==='storm'&&WX.k>.4&&!inCave&&tourAt===null&&!aboard){
     c.save();c.setTransform(pixelRatio,0,0,pixelRatio,0,0);c.font='700 13px system-ui,sans-serif';c.textAlign='center';
     const ok=!exposed,tx=ok?'⛈ Sheltered':'⛈ Thunderstorm! Shelter under a tree, fort or house',w=c.measureText(tx).width+26,y=compact()?14:106;
     c.fillStyle=ok?'#10361fe0':`rgba(${90+Math.sin(elapsed*8)*60|0},20,20,.9)`;c.beginPath();c.roundRect(SW/2-w/2,y,w,26,9);c.fill();c.fillStyle='#fff';c.fillText(tx,SW/2,y+18);c.restore();}

@@ -87,9 +87,10 @@ function drawFlock(f){
 }
 const beforeBirds=drawHero;
 drawHero=function(x,y,s,lift=0){
-  for(const f of flocks)if(f.d<=hero.depth)drawFlock(f);
+  const open=!onTower&&!inCave&&!window.skyIsland;
+  if(open)for(const f of flocks)if(f.d<=hero.depth)drawFlock(f);
   beforeBirds(x,y,s,lift);
-  for(const f of flocks)if(f.d>hero.depth)drawFlock(f);
-  for(const p of feathers){const px=W/2+dist(p.x,hero.x),py=groundY(p.d)-p.alt-14;
+  if(open)for(const f of flocks)if(f.d>hero.depth)drawFlock(f);
+  if(open)for(const p of feathers){const px=W/2+dist(p.x,hero.x),py=groundY(p.d)-p.alt-14;
     for(let i=0;i<6;i++)oval(px+Math.cos(i*1.7)*p.age*35,py+Math.sin(i*2.3)*12+p.age*22,4,1.5,`rgba(130,180,220,${Math.max(0,1-p.age)})`);}
 };

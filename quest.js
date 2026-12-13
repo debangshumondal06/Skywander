@@ -38,7 +38,7 @@ addEventListener('keydown',e=>{
   if(e.repeat||!window.lumenStarted||hero.hp<=0||interior)return;
   if(e.code==='KeyZ'&&!hero.mount&&elapsed-rollAt>.9)rollAt=elapsed;
   if(inCave||onTower)return;
-  if((e.code==='KeyF'||e.code==='KeyV')&&clan.some(m=>!m.down&&Math.abs(off(m.x,hero.x))<130&&Math.abs(m.d-hero.depth)<.28)&&clanMood!=='hostile'){clanMood='hostile';showToast('The clan will remember this',3);}
+  if((e.code==='KeyF'||e.code==='KeyV')&&clan.some(m=>!m.down&&!m.inside&&Math.abs(off(m.x,hero.x))<130&&Math.abs(m.d-hero.depth)<.28)&&clanMood!=='hostile'){clanMood='hostile';showToast('The clan will remember this',3);}
   if(e.code==='KeyE'&&clanMood!=='hostile'&&clan.some(m=>Math.abs(off(m.x,hero.x))<90&&Math.abs(m.d-hero.depth)<.22)){
     if(!pack.meat)return showToast('Bring meat to trade with the clan');
     pack.meat--;pack.arrows+=3;Q.gifts++;

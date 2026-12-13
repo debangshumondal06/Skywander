@@ -32,7 +32,7 @@ function wound(t){
 }
 function targets(){
   if(inCave)return king&&king.air<.45?[king]:[];
-  return [...clan.filter(m=>!m.down),...creatures.filter(a=>a!==hero.mount&&!a.dead&&a.air<.18),
+  return [...clan.filter(m=>!m.down&&!m.inside),...creatures.filter(a=>a!==hero.mount&&!a.dead&&a.air<.18),
     ...props.filter(p=>['tree','willow','marshTree','pine','snowpine','ironwoodTree'].includes(p.kind)&&!p.harvested)];
 }
 const ahead=(t,range)=>{const g=off(t.x,hero.x)*hero.face;return g>-30&&g<range&&Math.abs((t.d??t.depth)-hero.depth)<.2;};
@@ -52,7 +52,7 @@ addEventListener('keydown',e=>{
   if(e.code==='KeyE'&&!inCave)climbOrOffer();
   if(onTower)return;
   if(e.code==='KeyF'&&elapsed-swordAt>.35){swordAt=elapsed;
-    const m=clan.find(m=>!m.down&&Math.abs(off(m.x,hero.x))<130&&Math.abs(m.d-hero.depth)<.28);if(m){hero.face=Math.sign(off(m.x,hero.x))||hero.face;m.hp-=34;m.struck=elapsed;floats.push({x:m.x,d:m.d,age:0,n:34});if(m.hp<=0){m.down=40;showToast('Warrior knocked out');}}
+    const m=clan.find(m=>!m.down&&!m.inside&&Math.abs(off(m.x,hero.x))<130&&Math.abs(m.d-hero.depth)<.28);if(m){hero.face=Math.sign(off(m.x,hero.x))||hero.face;m.hp-=34;m.struck=elapsed;floats.push({x:m.x,d:m.d,age:0,n:34});if(m.hp<=0){m.down=40;showToast('Warrior knocked out');}}
     const t=pack.dawn&&closest(130);if(t)wound(t);}
   if(e.code==='KeyV'){if(!pack.aegis)return showToast('The shield waits atop Ironwatch Fort');
     if(elapsed-shieldAt<1.2)return;shieldAt=elapsed;const t=closest(110);if(t)wound(t);}
@@ -67,7 +67,8 @@ update=function(dt){
   if(!window.lumenStarted||hero.hp<=0)return;
   if(onTower){hero.x=towerX+Math.max(-310,Math.min(250,off(hero.x,towerX)));}
   for(const m of clan){
-    if(m.down){m.down=Math.max(0,m.down-dt);if(!m.down){m.hp=100;m.x=m.home;}continue;}
+    if(m.inside)continue;
+  if(m.down){m.down=Math.max(0,m.down-dt);if(!m.down){m.hp=100;m.x=m.home;}continue;}
     m.cool-=dt;
     const g=off(hero.x,m.x),chase=!inCave&&!interior&&!onTower&&Math.abs(g)<280&&Math.abs(off(m.x,m.home))<450;
     const goal=chase&&clanMood==='hostile'?g-Math.sign(g)*38:off(m.home,m.x);

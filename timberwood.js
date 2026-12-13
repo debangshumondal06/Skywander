@@ -9,10 +9,10 @@
   COVER.push('guildWorkshop','guildRestShelter');
 
   // ---------- Artisans ----------
-  const SKIN={tailor:'#e2b48c',saddler:'#b98262',courier:'#d9a57d',sawyer:'#c99673',woodcutter:'#d4a075'};
+  const SKIN={tailor:'#e2b48c',saddler:'#b98262',courier:'#d9a57d',sawyer:'#c99673',woodcutter:'#d4a075',villager:'#d9ab82',matron:'#e0b690',farmer:'#c89470',elder:'#d8b08e',tribal:'#b27a52'};
   const FIT={ // shirt, trousers, apron, hat
     tailor:['#8c4350','#3d3a4a','#e6d8b4','beret'],saddler:['#40596a','#4a3a2c','#8a5a30','cap'],courier:['#b8863f','#3a4a3a','#6a5a3a','hat'],
-    sawyer:['#cfc4a4','#5a4a3a','#00000000','straw'],woodcutter:['#566e3d','#3e3329','#4a3a2a','hood']};
+    sawyer:['#cfc4a4','#5a4a3a','#00000000','straw'],woodcutter:['#566e3d','#3e3329','#4a3a2a','hood'],villager:['#6a8f5a','#4a3d30','#d9cfae','cap'],matron:['#a9585f','#4a3a3a','#e8dcc0','scarf'],farmer:['#8a7a4a','#4a3f33','#00000000','straw'],elder:['#6a6f8a','#3d3a44','#00000000','cap'],tribal:['#9a6a3a','#6a4a30','#00000000','feather']};
   const ik=(sx,sy,tx,ty,L1,L2,bend)=>{let dx=tx-sx,dy=ty-sy,d=Math.hypot(dx,dy);const m=L1+L2-.5;if(d>m){dx*=m/d;dy*=m/d;d=m;}
     const a=Math.acos(Math.max(-1,Math.min(1,(L1*L1+d*d-L2*L2)/(2*L1*d||1)))),b=Math.atan2(dy,dx)+bend*a;
     return [sx+Math.cos(b)*L1,sy+Math.sin(b)*L1,sx+dx,sy+dy];};
@@ -35,7 +35,17 @@
     c.save();c.translate(x,y);c.scale(s*p.face,s);oval(0,0,17,4,'#0004');
     // stations and work cycles
     if(working){
-      if(role==='tailor'){
+      if(p.chore==='sweep'){const k=Math.sin(t*3.2);legs=[[-.15,0],[.17,0]];lean=.1;headDip=4;farT=[16+k*7,-52];nearT=[24+k*7,-45];
+        extra=()=>{const bx=24+k*7,ex=40+k*14;stroke('#8a6a3a',2.6,bx,-45,ex,-2);poly('#c9a24a',ex-6,-2,ex+8,-2,ex+5,-10);for(let i=0;i<4;i++){const q=(t*1.6+i/4)%1;circle(ex+10+q*14,-3-q*6,1.6+q*2,`rgba(200,185,150,${.5*(1-q)})`);}};}
+      else if(p.chore==='water'){const k=Math.sin(t*1.2);legs=[[-.08,0],[.1,.02]];lean=.06;nearT=[26,-62];farT=[20,-56];
+        extra=()=>{poly('#7a8a96',22,-66,34,-66,32,-52,24,-52);stroke('#7a8a96',3,34,-62,46,-52+k*2);for(let i=0;i<5;i++){const q=(t*1.4+i/5)%1;circle(47+q*4,-50+q*46,1.3,`rgba(120,190,230,${1-q})`);}box(54,-14,10,14,'#a9774a');for(let i=-1;i<=1;i++)stroke('#4f8a3a',2,59,-14,59+i*5,-22-Math.abs(i)*2);};}
+      else if(p.chore==='grind'){const k=Math.sin(t*4),hh=Math.max(0,k)*18;legs=[[-.12,0],[.14,0]];lean=.08;headDip=4;nearT=[26,-62+hh];farT=[22,-60+hh];
+        station=()=>{box(21,-10,26,10,'#7a5a3a');oval(34,-10,13,3,'#7a5a3a');oval(34,-18,10,3,'#4a3524');};
+        extra=()=>{stroke('#6a4a2a',4,34,-62+hh,34,-24);if(k<-.7)for(let i=0;i<4;i++)circle(34+Math.cos(i*2)*6,-22-i*3,1.3,'rgba(230,210,150,.6)');};}
+      else if(p.chore==='stir'){legs=[[-.06,0],[.08,0]];lean=.06;headDip=4;nearT=[28+Math.cos(t*3)*5,-48+Math.sin(t*3)*2];farT=[20,-56];
+        station=()=>{box(26,-4,22,4,'#5a4a3a');oval(37,-8,11,7,'#2b241c');oval(37,-12,11,5,'#3a3a3e');oval(37,-14,9,3,'#c28a4a');for(let i=0;i<3;i++)poly(['#e8542f','#ff9d2e','#ffe27a'][i],31+i*5,-2,33+i*5+Math.sin(t*10+i)*2,-12-i*3,36+i*5,-2);};
+        extra=()=>{stroke('#6a4a2a',2,28+Math.cos(t*3)*5,-48,36+Math.cos(t*3)*3,-16);for(let i=0;i<4;i++){const q=(t*.8+i/4)%1;circle(37+Math.sin(t+i)*4,-18-q*34,3+q*5,`rgba(235,235,240,${.5*(1-q)})`);}};}
+      else if(role==='tailor'){
         const cyc=t%9,measure=cyc>6;legs=[[-.12,0],[.1,.02]];headDip=measure?0:5;lean=.07;
         station=()=>{box(14,-40,44,4,'#6a4a2c');box(17,-36,4,36,'#59391f');box(51,-36,4,36,'#59391f');poly('#c9b48a',16,-42,40,-42,46,-40,18,-40);poly('#9b3c45',22,-44,34,-44,38,-41,24,-41);};
         if(measure){farT=[8,-76];nearT=[40,-70+Math.sin(t*2)*2];extra=()=>{c.strokeStyle='#e8d8a8';c.lineWidth=1.4;c.beginPath();c.moveTo(8,-76);c.quadraticCurveTo(24,-62+Math.sin(t*3)*2,40,-70);c.stroke();};}
@@ -47,7 +57,7 @@
         farT=[24,-46];nearT=[34,hy];
         extra=()=>{const hx=34,hyy=hy;stroke('#5a3c24',2.4,hx,hyy,hx+2,hyy-14);box(hx-4,hyy-19,10,6,'#8a8f96');
           if(u>.7&&u<.88)for(let i=0;i<5;i++){const q=(u-.7)/.18;circle(34+Math.cos(i*1.7)*q*12,-46-Math.sin(i*2.3+1)*q*10,1.3,`rgba(255,${180+i*10},90,${1-q})`);}};
-      }else if(role==='woodcutter'){
+      }else if(role==='woodcutter'||p.chore==='chop'){
         const u=(t/1.8)%1,wind=u<.55?u/.55:u<.7?1-(u-.55)/.15:0,th=u<.55?lerp(-.6,-1.9,u/.55):u<.7?lerp(-1.9,2.6,(u-.55)/.15):lerp(2.6,-.6,(u-.7)/.3);
         const hx=u<.55?lerp(14,-4,u/.55):u<.7?lerp(-4,30,(u-.55)/.15):lerp(30,14,(u-.7)/.3),hyy=u<.55?lerp(-60,-100,u/.55):u<.7?lerp(-100,-48,(u-.55)/.15):lerp(-48,-60,(u-.7)/.3);
         legs=[[-.3,0],[.34,.05]];lean=u<.55?-.08:u<.7?.3:.12;headDip=u>.55?4:0;
@@ -67,6 +77,10 @@
       }
     }
     if(talk){legs=[[-.05,0],[.07,0]];nearT=[22+Math.sin(now*2.2)*5,-72+Math.sin(now*4)*4];mouth=Math.abs(Math.sin(now*9))*2.4;}
+    let torchAt=null;
+    if(p.panic){farT=[-6+Math.sin(now*14)*4,-104];nearT=[12+Math.sin(now*13)*4,-100];mouth=2.6;lean=-.05;}
+    else if(p.torch){const wob=Math.sin(now*9)*3;if(role==='tribal'){farT=[24,-74+wob];torchAt=farT;}else{nearT=[28,-76+wob];torchAt=nearT;}}
+    if(role==='tribal'&&!p.chore&&!p.panic){if(p.atk==='wind'){nearT=[-8,-74];lean=-.12;}else if(p.atk==='jab'){nearT=[36,-66];lean=.2;}}
     const sx0=lean*30,sy0=hipY-30+Math.abs(lean)*4,sh=sx0,sy=sy0;
     // far arm and leg
     if(farT)limbIK(shirt,skin,5.2,sh-2,sy+2,farT[0],farT[1],1);
@@ -90,6 +104,12 @@
     else if(seated){const sip=(t%7)<2.2,tt=sip?Math.sin(((t%7)/2.2)*Math.PI):0;hand=limbIK(shirt,skin,5.6,sh+2,sy+2,lerp(18,12,tt),lerp(sy+18,sy-6,tt),-1);box(hand[0]-3,hand[1]-5,6,7,'#c9c9c9');}
     else hand=limbIK(shirt,skin,5.6,sh+2,sy+2,sh+5,sy+33+br*.3,-1);
     if(extra)extra();
+    if(torchAt){const [tx,ty]=torchAt;stroke('#5a3a22',3,tx,ty+8,tx+2,ty-14);glow(tx+2,ty-22,44,'#ff9d4a');for(let i=0;i<3;i++)circle(tx+2+Math.sin(now*18+i)*1.5,ty-18-i*4+Math.sin(now*22+i)*1.2,6-i*1.6,['#e8542f','#ff9d2e','#ffe27a'][i]);}
+    if(role==='tribal'&&!p.chore&&!p.panic&&hand){const hx0=hand[0],hy0=hand[1];
+      if(p.atk==='wind'){stroke('#6a4a2a',2.6,hx0-34,hy0+6,hx0+30,hy0-6);poly('#cfd4d8',hx0+30,hy0-6,hx0+42,hy0-9,hx0+32,hy0-1);}
+      else if(p.atk==='jab'){stroke('#6a4a2a',2.6,hx0-12,hy0,hx0+56,hy0-3);poly('#cfd4d8',hx0+56,hy0-3,hx0+70,hy0-6,hx0+58,hy0+3);}
+      else{stroke('#6a4a2a',2.6,hx0-1,hy0+34,hx0+2,hy0-58);poly('#cfd4d8',hx0+2,hy0-58,hx0+6,hy0-72,hx0-2,hy0-60);}}
+    if(p.carry==='bucket'&&hand){stroke('#7a5532',1.4,hand[0],hand[1],hand[0]+1,hand[1]+10);poly('#8a6a3c',hand[0]-6,hand[1]+10,hand[0]+8,hand[1]+10,hand[0]+6,hand[1]+24,hand[0]-4,hand[1]+24);oval(hand[0]+1,hand[1]+10,7,2,'#4a90b8');}
     // courier's pack and satchel
     if(role==='courier'){poly('#6a4a2a',-16+sx0,sy-2,-6+sx0,sy-6,-4+sx0,sy+22,-18+sx0,sy+20);box(-14+sx0,sy-9,8,5,'#8a5a30');}
     // head
@@ -104,6 +124,8 @@
     else if(hat==='cap'){poly('#364b5a',hx-9,hy-3,hx-6,hy-11,hx+7,hy-11,hx+10,hy-3);box(hx+5,hy-4,8,2,'#2a3a46');}
     else if(hat==='hat'){oval(hx,hy-6,14,3,'#6a5232');poly('#7a6038',hx-7,hy-6,hx-5,hy-15,hx+6,hy-15,hx+8,hy-6);stroke('#c94a4a',1.6,hx-3,hy-14,hx-10,hy-22);}
     else if(hat==='straw'){oval(hx,hy-6,15,3.5,'#d8bc72');poly('#e2c880',hx-7,hy-6,hx-5,hy-14,hx+6,hy-14,hx+8,hy-6);}
+    else if(hat==='scarf'){poly('#c9873c',hx-10,hy+3,hx-8,hy-9,hx+6,hy-10,hx+10,hy-2,hx+4,hy-5,hx-3,hy-4);stroke('#c9873c',3,hx-9,hy+2,hx-14,hy+12);}
+    else if(hat==='feather'){box(hx-9,hy-8,19,3.4,'#8a3b2a');stroke('#d8c7a0',2.4,hx-3,hy-8,hx-8,hy-22);stroke('#4a90b8',1.6,hx-3,hy-9,hx-6,hy-19);poly('#2a1b14',hx-10,hy-5,hx-8,hy-11,hx+8,hy-11,hx+10,hy-5);}
     else{poly('#3e3a2a',hx-10,hy+2,hx-8,hy-11,hx+7,hy-11,hx+10,hy-1,hx+4,hy-4,hx-3,hy-3);}
     c.restore();
   };

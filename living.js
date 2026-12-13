@@ -74,7 +74,7 @@ const mkHare=(i)=>{const b=burrows[i%burrows.length];return{x:b+(i%3)*90-60,d:.3
 let hares=Array.from({length:12},(_,i)=>mkHare(i));
 function hareUpdate(h,dt){
   if(h.gone>0){h.gone-=dt;if(h.gone<=0){Object.assign(h,mkHare(h.i));}return;}
-  const near=[Math.abs(off(h.x,hero.x))<340&&Math.abs(h.d-hero.depth)<.5?hero.x:null,...clan.filter(m=>!m.down&&Math.abs(off(h.x,m.x))<150).map(m=>m.x)].find(v=>v!==null);
+  const near=[Math.abs(off(h.x,hero.x))<340&&Math.abs(h.d-hero.depth)<.5?hero.x:null,...clan.filter(m=>!m.down&&!m.inside&&Math.abs(off(h.x,m.x))<150).map(m=>m.x)].find(v=>v!==null);
   if(h.st==='hidden'){h.t-=dt;if(h.t<0&&near===undefined){h.st='graze';h.t=3;}return;}
   if(h.st==='graze'||h.st==='alert'){
     h.t-=dt;if(near!==undefined&&h.st==='graze'){h.st='alert';h.t=.12;h.threat=near;}

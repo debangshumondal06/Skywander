@@ -41,7 +41,7 @@
     if(!window.lumenStarted||hero.hp<=0)return false;
     try{
       const store=window.localStorage;if(!store)return false;
-      const data={v:1,at:Date.now(),hero:{x:hero.x,depth:hero.depth,face:hero.face,hp:hero.hp,mount:hero.mount?hero.mount._svId:null},pack:{...pack},mission:{flowers:mission.flowers,restroom:mission.restroom,horseRegions:[...mission.horseRegions],complete:mission.complete},
+      const data={v:1,at:Date.now(),hero:{x:Math.abs(hero.x)>=5e7?cliffX:hero.x,depth:Math.abs(hero.x)>=5e7?.62:hero.depth,face:hero.face,hp:hero.hp,mount:hero.mount?hero.mount._svId:null},pack:{...pack},mission:{flowers:mission.flowers,restroom:mission.restroom,horseRegions:[...mission.horseRegions],complete:mission.complete},
         props:props.filter(p=>initialPropIds.has(p.id)).map(p=>({id:p.id,kind:p.kind,picked:!!p.picked,harvested:!!p.harvested,looted:!!p.looted})),
         creatures:creatures.map(a=>({...a})),dead:[...deadCreatureIds],book:Object.fromEntries(Object.entries(book).map(([k,v])=>[k,[...v]])),totals:{...totals},quests:quests.map(q=>({id:q.id,accepted:q.accepted,claimed:q.claimed,notified:q.notified})),trials:{...trials}};
       store.setItem(SAVE_KEY,JSON.stringify(data));lastSavedAt=elapsed;return true;

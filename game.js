@@ -46,7 +46,10 @@ const regions = [
   { name:'Timberwood Works', ground:[102,112,77], sky:[150,177,190], accent:'#d5a56a', kind:'ironwood' }
 ];
 const WORLD = SEGMENT * regions.length;
-const wrap = v => ((v % WORLD) + WORLD) % WORLD;
+// Standalone sea islands live far beyond the mainland (hero.x >= ISLAND_VOID). Such positions are never folded back
+// onto the looping mainland, so no villager, animal, bird, prop or scene can ever be "near" a knight on an island.
+const ISLAND_VOID = 5e7;
+const wrap = v => Math.abs(v) >= ISLAND_VOID ? v : ((v % WORLD) + WORLD) % WORLD;
 const landmarks={ restroom:{x:3*SEGMENT+520,depth:.73}, stable:{x:3*SEGMENT+1510,depth:.72} };
 let seed = 876541;
 const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
@@ -114,9 +117,9 @@ function circle(x,y,r,col){fill(col);c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fi
 function oval(x,y,rx,ry,col){fill(col);c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fill();}
 function poly(col,...p){fill(col);c.beginPath();c.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)c.lineTo(p[i],p[i+1]);c.closePath();c.fill();}
 function box(x,y,w,h,col){fill(col);c.fillRect(x,y,w,h);}
-function regionAt(x){return Math.floor(wrap(x)/SEGMENT);}
+function regionAt(x){const w=wrap(x);return w>=0&&w<WORLD?Math.floor(w/SEGMENT):0;}
 function groundColor(x){
-  const p=wrap(x)/SEGMENT, i=Math.floor(p), f=p-i, a=regions[i].ground, b=regions[(i+1)%regions.length].ground;
+  const wx=wrap(x), p=(wx>=0&&wx<WORLD?wx:0)/SEGMENT, i=Math.floor(p), f=p-i, a=regions[i].ground, b=regions[(i+1)%regions.length].ground;
   const blend=f<.13?mix(regions[(i+regions.length-1)%regions.length].ground,a,(f+.04)/.17):f>.87?mix(a,b,(f-.87)/.17):a;
   return blend;
 }
@@ -544,7 +547,7 @@ function drawNavigationHUD(){
   const mapY=py+102,mapX=px+12,mapW=panelW-24,mapH=27,segW=mapW/regions.length;
   c.fillStyle='#e9f2eb';c.font='700 9px system-ui,sans-serif';c.fillText('WORLD ROUTE',cx,py+90);
   regions.forEach((r,i)=>{c.fillStyle=rgb(r.ground);c.fillRect(mapX+i*segW,mapY,segW-1,mapH);});
-  const local=wrap(hero.x)/SEGMENT, dotX=mapX+(local/regions.length)*mapW;
+  const local=Math.min(regions.length-.01,wrap(hero.x)/SEGMENT), dotX=mapX+(local/regions.length)*mapW;
   c.fillStyle='#fff2a8';c.beginPath();c.arc(dotX,mapY+mapH/2,4,0,Math.PI*2);c.fill();
   const villageX=mapX+(3.5/regions.length)*mapW;
   c.fillStyle='#ffe1a5';c.fillRect(villageX-1,mapY-4,2,5);
@@ -634,7 +637,7 @@ function update(dt){
   for(let i=waterSplashes.length-1;i>=0;i--){waterSplashes[i].age+=dt;if(waterSplashes[i].age>=waterSplashes[i].duration)waterSplashes.splice(i,1);}
   // Keep the traveler on the near bank of the lake unless airborne or mounted.
   const lake=(wrap(hero.x)-2.52*SEGMENT)/950;
-  if(!hero.mount&&Math.abs(lake)<1&&!hero.z){const edge=.16+.35*Math.sqrt(1-lake*lake);if(hero.depth<edge)hero.depth=Math.min(edge,hero.depth+dt*1.8);}
+  // The lake can be entered; swimming and drowning are handled in lifeline.js.
   clock=(clock+dt/360)%1;
 }
 function drawAtmosphere(night,kind){
@@ -653,6 +656,8 @@ function drawAtmosphere(night,kind){
 }
 function frame(now){
   const dt=Math.min((now-last)/1000,.045);last=now;elapsed+=dt;update(dt);
+  // On a standalone island only the island scene is drawn; the mainland is not simulated or rendered at all.
+  if(window.skyIsland){drawNavigationHUD();requestAnimationFrame(frame);return;}
   const daylight=drawSky();drawBackdrop(daylight);drawGround();
   const visible=[];for(const p of props){if(p.kind==='flower'&&p.picked)continue;const dx=wrap(p.x-hero.x+WORLD/2)-WORLD/2;if(Math.abs(dx)<W*.62+120)visible.push({kind:'prop',p,x:W/2+dx,d:p.d});}
   for(const animal of creatures){if(animal===hero.mount)continue;const dx=wrap(animal.x-hero.x+WORLD/2)-WORLD/2;if(Math.abs(dx)<W*.65+140)visible.push({kind:'mount',animal,x:W/2+dx,d:animal.depth});}
@@ -680,4 +685,5 @@ function frame(now){
   }
   requestAnimationFrame(frame);
 }
-requestAnimationFrame(frame);
+// Start only once every script has loaded, so the first frame never meets a missing layer.
+addEventListener('DOMContentLoaded',()=>requestAnimationFrame(frame));
