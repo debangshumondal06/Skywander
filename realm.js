@@ -27,7 +27,7 @@ function wound(t){
   t.pct=(t.pct||0)+.15;if(t.pct<.999)return;
   t.pct=0;
   if(t.type){drop(creatures,t);corpses.push({a:t,at:elapsed});respawns.push({a:t,at:elapsed+60});pack.meat+=2;showToast('+2 meat');}
-  else{t.harvested=true;t.kind='stump';t.fell=elapsed;pack.wood+=2;showToast('+2 wood');}
+  else{const rich=t.kind==='ironwoodTree';t.harvested=true;t.kind='stump';t.fell=elapsed;pack.wood+=rich?4:2;showToast(rich?'Timberwood tree felled · +4 wood':'+2 wood');}
   notifyInventory();
 }
 function targets(){

@@ -433,6 +433,7 @@ function drawWaterSplashes(){
 let slashAt=-9;
 addEventListener('keydown',e=>{if(e.code==='KeyF'&&!e.repeat)slashAt=elapsed;});
 
+let guard=0,guardClock=0;
 function drawHero(x,y,s,lift=0){
   if(window.twShelterPose&&window.twShelterPose(x,y,s,lift))return;
   oval(x,y,25*s*(1-Math.min(hero.z/420,.6)),6*s,'#06131d55');
@@ -466,11 +467,17 @@ function drawHero(x,y,s,lift=0){
   line('#ffd04f',3,0,-43,0,-27);line('#ffd04f',3,-5,-38,5,-38);
   line('#5b3a29',4,-11,-29,11,-29);
 
-  // Shield on the back arm
-  line('#8d9ab1',7,-11,-49,-18,-36);
+  // Shield on the back arm. It eases forward only while V (Shield on phone) is held.
+  const gdt=Math.max(0,Math.min(.05,elapsed-guardClock));guardClock=elapsed;
+  guard+=((keys.KeyV&&!(hero.hp<=0)?1:0)-guard)*Math.min(1,gdt*16);if(guard<.01)guard=0;
+  const shield=()=>{
+    line('#8d9ab1',7,-11,-49,-18+guard*28,-36-guard*2);
+    c.save();c.translate(-21.5+guard*37,-36-guard*3);c.scale(1+guard*.12,1+guard*.12);c.translate(21.5,36);
   poly('#e9c46a',-31,-48,-12,-48,-13,-31,-21.5,-21,-30,-31);
   poly('#2f4f9e',-28,-45,-15,-45,-16,-32,-21.5,-26,-27,-32);
   circle(-21.5,-37,3,'#ffd04f');
+    c.restore();};
+  if(!guard)shield();
 
   // Helmet with visor and plume
   const p=Math.sin(elapsed*6)*(moving?5:2);
@@ -493,6 +500,7 @@ function drawHero(x,y,s,lift=0){
   line('#ffd04f',4,-8,-7,8,-7);line('#5b3a29',4,0,-5,0,5);circle(0,7,3,'#ffd04f');
   circle(0,0,4.5,'#7b869d');
   c.restore();
+  if(guard)shield();
   c.restore();
 }
 

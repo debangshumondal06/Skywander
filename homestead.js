@@ -1,6 +1,6 @@
 // Farmland, sitting in the house with helmet open, scenic windows, and taming. Load last.
 let sit=null;
-const FARM_T=150000;
+const FARM_T=240000, SEED_WOOD=3;
 const homeNote=()=>HD.house;
 function farmOf(h){return h.farm||null;}
 const ripe=p=>p&&Date.now()-p>=FARM_T;
@@ -11,11 +11,23 @@ const farmBase=drawWoodHouse;
 drawWoodHouse=function(x,y,s){
   farmBase(x,y,s);const h=HD.house;if(!h||!h.farm)return;
   c.save();c.translate(x,y);c.scale(s,s);
-  poly('#5b3d24',92,2,268,2,282,16,78,16);                                    // tilled soil
-  for(let i=0;i<4;i++){const px=108+i*44,st=h.farm.plots[i],g=st?Math.min(1,(Date.now()-st)/FARM_T):-1;
-    for(let r=0;r<3;r++)stroke('#3d2814',2,px-12+r*10,14,px-8+r*10,4);
-    if(g>=0)for(let k=0;k<3;k++){const bx=px-10+k*11,sw=Math.sin(elapsed*2+i+k)*(2+g*2),hh=8+g*34;
-      stroke(g>=1?'#d8ad4c':'#5fa84a',2.4,bx,8,bx+sw,8-hh);if(g>=1){oval(bx+sw,8-hh-3,3,6,'#e8c25a');}else circle(bx+sw,8-hh,2.4,'#7bc45e');}}
+  poly('#5b3d24',92,0,268,0,286,24,74,24);                                    // tilled soil
+  const wet=h.farm.plots.some(p=>p&&!ripe(p));
+  // irrigation: a turning water wheel lifts water into a trough that feeds every furrow
+  stroke('#6b4a2a',5,66,18,66,-18);c.save();c.translate(66,-16);c.rotate(wet?elapsed*1.6:0);for(let i=0;i<8;i++){const a=i*Math.PI/4;stroke('#8a5c38',3,0,0,Math.cos(a)*22,Math.sin(a)*22);box(Math.cos(a)*22-4,Math.sin(a)*22-3,8,6,'#a9774a');}circle(0,0,5,'#4a3020');c.restore();
+  oval(60,14,22,6,'#3f8fa8');box(70,-36,204,7,'#7a5532');if(wet){box(72,-34,200,3,'#7fd4ea');for(let i=0;i<9;i++)box(74+(elapsed*46+i*23)%194,-34,8,2,'#e8fbff');}
+  for(let i=0;i<4;i++){const px=108+i*44,st=h.farm.plots[i],g=st?Math.min(1,(Date.now()-st)/FARM_T):-1,growing=g>=0&&g<1;
+    stroke(growing?'#2c1c0e':'#3d2814',9,px,4,px-4,22);
+    if(growing){stroke('#5fc4dd',2.5,px,5,px-4,21);for(let d=0;d<3;d++){const q=(elapsed*1.3+d/3+i*.21)%1;oval(px+Math.sin(d*2)*3,-30+q*q*36,1.3,3,'#9be6f6');}
+      const q=(elapsed*1.5+i*.3)%1;c.strokeStyle=`rgba(200,240,255,${1-q})`;c.lineWidth=1;c.beginPath();c.ellipse(px,8,3+q*9,1+q*3,0,0,7);c.stroke();}
+    if(g<0)continue;
+    for(let k=0;k<3;k++){const bx=px-13+k*13,by=10+(k%2)*7,sw=Math.sin(elapsed*1.8+i+k)*(.5+g*3),hh=g*44*(.85+k*.1);
+      if(g<.12){oval(bx,by,4,2,'#8a6238');circle(bx,by-2,1.6,'#e0c58a');continue;}
+      const col=g>=1?'#c9a23f':g>.75?'#8fae46':'#57a548';c.strokeStyle=col;c.lineWidth=1.6+g;c.beginPath();c.moveTo(bx,by);c.quadraticCurveTo(bx,by-hh*.6,bx+sw,by-hh);c.stroke();
+      for(let n=1;n<=(g>.55?3:g>.3?2:1);n++){const ly=by-hh*n/4,l=3+g*8;for(const d of [-1,1])poly(col,bx,ly,bx+d*l,ly-l*.7+sw*.3,bx+d*l*.4,ly+1);}
+      if(g>.75){const e=(g-.75)*4;for(let n=0;n<4;n++)for(const d of [-1,1])oval(bx+sw+d*2.2,by-hh-n*3.2,1.8*e+.6,2.6*e+.8,g>=1?'#f0cc55':'#b9cf62');}}
+    if(g>=1&&Math.sin(elapsed*3+i*2)>.7)glow(px,-34,12,'#ffe98a');
+    const left=Math.max(0,Math.ceil((FARM_T-(Date.now()-st))/1000));c.fillStyle='#0a141dcc';box(px-19,-60,38,13,'#0a141dcc');c.fillStyle=g>=1?'#ffe27a':'#d9f2ff';c.font='bold 10px system-ui';c.textAlign='center';c.fillText(g>=1?'RIPE':`${left/60|0}:${String(left%60).padStart(2,'0')}`,px,-50);}
   for(let i=0;i<=8;i++){box(86+i*24,-14,3,30,'#7a5532');}box(86,-8,196,3,'#a9774a');box(86,2,196,3,'#a9774a');
   stroke('#7a5532',3,274,16,274,-50);stroke('#7a5532',3,262,-34,286,-34);circle(274,-58,7,'#e0b86a');poly('#8a5c38',264,-62,274,-76,284,-62);
   c.restore();
@@ -128,22 +140,116 @@ function farmInfoText(h){if(!h)return '';if(h.storeys<2)return '🌾 Farmland un
 function till(){const h=HD.house;if(!h||h.storeys<2)return showToast('Farmland unlocks at 2 storeys');if(h.farm)return showToast('You already have farmland');
   if(pack.wood<6)return showToast('Tilling and fencing need 6 wood');pack.wood-=6;h.farm={plots:[null,null,null,null]};saveHouse();showToast('Farmland ready beside your house',3);notifyInventory();}
 function plant(){const h=HD.house;if(!h||!h.farm)return;if(!nearHouse(420))return showToast('Walk back to your house to plant');
-  let n=0;h.farm.plots=h.farm.plots.map(p=>p||(n++,Date.now()));if(!n)return showToast('Every plot is planted');saveHouse();showToast(`Planted ${n} plot${n>1?'s':''} · ripe in about 2.5 minutes`,3);}
+  if(h.farm.plots.every(Boolean))return showToast('Every plot is planted');if(pack.wood<SEED_WOOD)return showToast(`Planting needs ${SEED_WOOD} wood`);pack.wood-=SEED_WOOD;
+  let n=0;h.farm.plots=h.farm.plots.map(p=>p||(n++,Date.now()));saveHouse();showToast(`Planted ${n} plot${n>1?'s':''} for ${SEED_WOOD} wood · harvest in 4 minutes`,3);notifyInventory();}
 function harvest(){const h=HD.house;if(!h||!h.farm)return;if(!nearHouse(420)&&!nearFarm())return showToast('Walk back to your farm to harvest');
   let n=0;h.farm.plots=h.farm.plots.map(p=>ripe(p)?(n++,null):p);if(!n)return showToast('Nothing is ripe yet');pack.meat+=n*2;saveHouse();showToast(`Harvest · +${n*2} meals`,3);notifyInventory();}
 const tameBtn=document.createElement('button');tameBtn.id='tameBtn';tameBtn.type='button';tameBtn.hidden=true;tameBtn.textContent='Tie & tame';
 tameBtn.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));z-index:12;padding:12px 22px;border-radius:24px;border:2px solid #ffe29a;background:#3a2410ee;color:#ffe9a8;font:700 16px Georgia,serif;touch-action:manipulation';
 document.body.appendChild(tameBtn);
 const tameTarget=()=>{const h=HD.house;if(!h||hero.mount||onTower||inCave||tourAt!==null||perch||(h.pets||[]).length>=3||h.hp<=0)return null;
-  return creatures.find(a=>(a.type==='deer'||a.type==='horse')&&!a.tied&&!a.ridden&&!a.dead&&Math.abs(off(a.x,hero.x))<150&&Math.abs(a.depth-hero.depth)<.25&&Math.abs(off(a.x,h.x))<340)||null;};
+  return creatures.find(a=>(a.type==='deer'||a.type==='horse'||(a.type==='dragon'&&(a.air||0)<.18))&&!a.tied&&!a.ridden&&!a.dead&&Math.abs(off(a.x,hero.x))<150&&Math.abs(a.depth-hero.depth)<.25&&Math.abs(off(a.x,h.x))<340)||null;};
 tameBtn.onclick=()=>{const a=tameTarget(),h=HD.house;if(!a)return;h.pets=h.pets||[];h.pets.push({id:Date.now()+h.pets.length,type:a.type,coat:a.coat||null,phase:a.phase});
-  drop(creatures,a);saveHouse();syncPets();showToast(`You tied and tamed the ${a.type}. It will wait beside your house`,4);tameBtn.hidden=true;};
+  const mixed=h.pets.length>1&&h.pets.some(p=>p.type==='dragon')&&h.pets.some(p=>p.type!=='dragon');
+  drop(creatures,a);saveHouse();syncPets();showToast(mixed?`You tamed the ${a.type}, but a dragon will not share its pen. It will attack the other animals!`:`You tied and tamed the ${a.type}. It will wait beside your house`,mixed?6:4);tameBtn.hidden=true;};
 function syncPets(){
   const h=HD.house;if(!h||!h.pets)return;
   h.pets.forEach((p,i)=>{let a=creatures.find(c=>c.petId===p.id);
     if(!a){a={type:p.type,x:h.x-140-i*80,depth:Math.min(.9,h.d+.03*i),phase:p.phase||i,face:-1,air:0,tied:true,pet:true,petId:p.id};if(p.coat)a.coat=p.coat;creatures.push(a);}
-    if(!a.ridden&&hero.mount!==a){a.tied=true;const goal=h.x-140-i*80,d=off(goal,a.x);if(Math.abs(d)>6)a.x+=Math.sign(d)*Math.min(Math.abs(d),120*.5);}});
+    if(!a.ridden&&hero.mount!==a&&!(a.rg&&a.rg.st!=='wait')&&!a.fate){a.tied=true;const goal=h.x-140-i*80,d=off(goal,a.x);if(Math.abs(d)>6)a.x+=Math.sign(d)*Math.min(Math.abs(d),120*.5);}});
 }
+
+
+// ---- The dragon's temper: a tamed dragon will not share its pen. Kept beside a deer or horse it rears up, snarls,
+// charges and burns the other animal to death. Keep dragons apart from other animals.
+const penGoal=a=>{const h=HD.house,i=h?(h.pets||[]).findIndex(p=>p.id===a.petId):-1;return h&&i>=0?h.x-140-i*80:a.x;};
+const penVictims=d=>{const h=HD.house;if(!h)return[];return creatures.filter(a=>a.pet&&a!==d&&a.type!=='dragon'&&!a.dead&&!a.fate&&a!==hero.mount&&!a.ridden&&(h.pets||[]).some(p=>p.id===a.petId));};
+const penRoam=updateDragon;
+function killPet(a,d){
+  const h=HD.house;if(!h)return;
+  h.pets=(h.pets||[]).filter(p=>p.id!==a.petId);a.fate=null;a.pet=false;
+  drop(creatures,a);corpses.push({a,at:elapsed});saveHouse();syncPets();
+  showToast(`The dragon killed the ${a.type}! Never pen a dragon with other animals`,5);
+}
+function penDragon(d,dt){
+  const r=d.rg||(d.rg={st:'wait',t:3.2}),h=HD.house;
+  d.air=0;d.run=0;d.move=0;d.v=0;d.hunt=null;d.fight=false;
+  const v=r.victim;
+  if(r.st!=='wait'&&r.st!=='return'&&(!v||!creatures.includes(v)||v.fate&&v.fate.done)){r.st='return';r.victim=null;}
+  if(r.st==='wait'){
+    r.t-=dt;
+    const vs=penVictims(d);
+    if(!vs.length){r.t=Math.max(r.t,2.6);return;}                         // a fresh arrival gets a moment before the dragon notices
+    if(r.t<=0&&Math.abs(off(d.x,hero.x))<1000){                           // it only turns on them while the knight is around to see
+      r.victim=vs.sort((a,b)=>Math.abs(off(a.x,d.x))-Math.abs(off(b.x,d.x)))[0];r.st='turn';r.t=1.1;d.roar=elapsed;
+      r.victim.alarm=elapsed;showToast(`The dragon rears up and snarls at the ${r.victim.type}!`,3.5);
+    }
+  }else if(r.st==='turn'){
+    d.face=d.dir=off(v.x,d.x)>0?1:-1;d.air=.12;r.t-=dt;
+    if(r.t<=0){r.st='lunge';r.t=1.6;}
+  }else if(r.st==='lunge'){
+    const g=off(v.x,d.x);d.face=d.dir=g>0?1:-1;d.air=.06;
+    if(Math.abs(g)>118){d.x+=d.face*Math.min(Math.abs(g)-118,230*dt);d.move=1;d.run=1;d.gait=((d.gait||0)+dt*2.6)%1;}
+    r.t-=dt;
+    if(Math.abs(g)<=120||r.t<=0){r.st='breathe';r.t=2.9;r.t0=elapsed;d.breath=elapsed;v.fate={t0:elapsed+.3};}
+  }else if(r.st==='breathe'){
+    d.face=d.dir=off(v.x,d.x)>0?1:-1;d.air=.12;r.t-=dt;
+    if(v.fate&&elapsed-v.fate.t0>2.5){killPet(v,d);r.victim=null;r.st='roar';r.t=1.3;d.roar=elapsed;}
+  }else if(r.st==='roar'){
+    d.air=.1;r.t-=dt;if(r.t<=0)r.st='return';
+  }else if(r.st==='return'){
+    const g=off(penGoal(d),d.x);d.air=0;
+    if(Math.abs(g)>6){d.face=d.dir=g>0?1:-1;d.x+=Math.sign(g)*Math.min(Math.abs(g),100*dt);d.move=1;d.run=0;d.gait=((d.gait||0)+dt*1.4)%1;}
+    else{r.st='wait';r.t=2.5+Math.random()*2;d.face=-1;}
+  }
+}
+updateDragon=function(d,dt){
+  if(d.pet&&d.type==='dragon'&&!d.ridden&&hero.mount!==d)return penDragon(d,dt);
+  return penRoam(d,dt);
+};
+const flameTongues=(x,y,s,k,n)=>{for(let i=0;i<n;i++){const fx=x+(i-(n-1)/2)*8*s+Math.sin(elapsed*9+i)*2*s,h=(14+(i%3)*7+Math.sin(elapsed*21+i*1.9)*5)*s*k,fy=y-(i%3)*9*s;
+  poly('#e8542f',fx-6*s,fy,fx+Math.sin(elapsed*13+i)*3*s,fy-h,fx+6*s,fy);poly('#ff9d2e',fx-4*s,fy,fx+Math.sin(elapsed*15+i)*2*s,fy-h*.72,fx+4*s,fy);poly('#ffe27a',fx-2*s,fy,fx,fy-h*.4,fx+2*s,fy);}};
+// The doomed animal: startled, then engulfed, then it falls.
+const fateWrap=base=>function(x,y,s,a,night){
+  const f=a.fate,alarm=a.alarm&&elapsed-a.alarm<4&&!f;
+  if(!f&&!alarm)return base(x,y,s,a,night);
+  const t=f?elapsed-f.t0:-1;
+  c.save();c.translate(x,y);
+  if(alarm||t<0){c.translate(Math.sin(elapsed*38)*2.2*s,-Math.abs(Math.sin(elapsed*10))*7*s);}
+  else if(t<1.7){c.translate(Math.sin(elapsed*45)*3*s,-Math.abs(Math.sin(elapsed*12))*10*s);c.rotate(-a.face*.28*Math.sin(t*9));}
+  else{const k=Math.min(1,(t-1.7)/.8),e=k*k*(3-2*k);c.rotate(-a.face*1.5*e);c.translate(0,e*4*s);}
+  c.translate(-x,-y);base(x,y,s,a,night);c.restore();
+  if(alarm||t<0){c.fillStyle='#ff6b5a';c.font='bold 22px system-ui';c.textAlign='center';c.fillText('!',x,y-112*s);return;}
+  const fl=t<2.3?1:Math.max(.25,1-(t-2.3)/.6);
+  glow(x,y-42*s,120*s,'#ff7a30');flameTongues(x,y-14*s,s,fl,7);
+  for(let i=0;i<6;i++){const q=((elapsed*.9+i/6)%1);c.globalAlpha=(1-q)*.55;circle(x+Math.sin(i*2.3+q*4)*16*s,y-(70+q*70)*s,(5+q*10)*s,'#3a3636');c.globalAlpha=1;}
+  for(let i=0;i<8;i++){const q=((elapsed*1.6+i*.137)%1);c.globalAlpha=1-q;circle(x+Math.sin(i*5.1)*30*s+q*Math.sin(i)*20*s,y-(30+q*90)*s,1.6*s,'#ffcf6a');c.globalAlpha=1;}
+};
+drawDeer=fateWrap(drawDeer);drawHorse=fateWrap(drawHorse);
+// The dragon itself: roar rings, glowing eye, and a roaring jet of fire at its victim.
+const penDraw=drawDragon;
+drawDragon=function(x,y,s,d,night){
+  penDraw(x,y,s,d,night);
+  const r=d.rg;if(!d.pet||!r||r.st==='wait'||r.st==='return')return;
+  const fc=d.face||1,mx=x+fc*66*s,my=y-62*s-(d.air||0)*108*s*.9;
+  if(r.st==='turn'||r.st==='roar'){
+    const roar=r.st==='turn'?1:Math.max(0,r.t/1.3);
+    c.save();c.strokeStyle='#ffb36a';c.lineWidth=2.4;
+    for(let i=0;i<3;i++){const q=((elapsed*1.8+i/3)%1);c.globalAlpha=(1-q)*.8*roar;c.beginPath();c.arc(mx,my,(10+q*46)*s,fc>0?-.9:Math.PI-.9,fc>0?.9:Math.PI+.9);c.stroke();}
+    c.restore();glow(mx-fc*6*s,my-5*s,38*s,'#ff5a2a');
+    c.fillStyle='#ff4a3a';c.font='bold 24px system-ui';c.textAlign='center';c.fillText('!',x,y-130*s);
+  }
+  if(r.st==='lunge'){glow(mx,my,34*s,'#ff7a30');}
+  if(r.st==='breathe'&&r.victim){
+    const v=r.victim,tx=x+off(v.x,d.x)*1+0,ty=y-34*s,len=Math.max(40,Math.abs(tx-mx)),k=Math.min(1,(elapsed-r.t0)/.35),out=Math.min(1,len*k);
+    c.save();c.globalCompositeOperation='lighter';
+    for(let i=0;i<34;i++){
+      const u=((elapsed*2.6+i*.083)%1),px=mx+fc*u*len*k,py=my+(ty-my)*u*u+Math.sin(i*7.1+elapsed*18)*(3+u*12)*s,rad=(4+u*11)*s*k;
+      c.globalAlpha=(1-u*.6)*.8;circle(px,py,rad,u<.35?'#fff0a0':u<.7?'#ffa23a':'#e8542f');
+    }
+    c.restore();glow(mx,my,30*s,'#ffcf6a');
+  }
+};
 
 // Backpack buttons for the farm
 $('houseInfo').insertAdjacentHTML('afterend','<div id="farmInfo" style="font:13px/1.5 system-ui,sans-serif;margin:6px 0;color:#d9f2b0"></div><button id="tillBtn" type="button"></button><button id="plantBtn" type="button"></button><button id="harvestBtn" type="button"></button>');
@@ -152,10 +258,10 @@ setInterval(()=>{
   const h=HD.house,ok=h&&h.storeys>=2,fi=$('farmInfo'),tx=farmInfoText(h);if(fi.textContent!==tx)fi.textContent=tx;
   for(const id of ['tillBtn','plantBtn','harvestBtn'])$(id).style.display=ok?'':'none';
   setBtn($('tillBtn'),'Till farmland · 6 wood',!ok||!!h.farm||pack.wood<6);
-  setBtn($('plantBtn'),'Plant crops',!ok||!h.farm||h.farm.plots.every(Boolean));
+  setBtn($('plantBtn'),`Plant crops · ${SEED_WOOD} wood`,!ok||!h.farm||h.farm.plots.every(Boolean)||pack.wood<SEED_WOOD);
   setBtn($('harvestBtn'),'Harvest ripe crops',!ok||!h.farm||!h.farm.plots.some(ripe));
 },250);
-helpBox.innerHTML=helpBox.innerHTML.replace('<tr><td colspan="3">','<tr><td>E in your house</td><td>Use</td><td>Open your helmet and sit on a chair, bed or table. Move to stand up</td></tr><tr><td>E at your farm</td><td>Use</td><td>Harvest ripe crops (farmland unlocks at 2 storeys)</td></tr><tr><td>Tie &amp; tame</td><td>Tie &amp; tame</td><td>Appears only when a deer or horse is next to your house</td></tr><tr><td colspan="3">');
+helpBox.innerHTML=helpBox.innerHTML.replace('<tr><td colspan="3">','<tr><td>E in your house</td><td>Use</td><td>Open your helmet and sit on a chair, bed or table. Move to stand up</td></tr><tr><td>E at your farm</td><td>Use</td><td>Harvest ripe crops (farmland unlocks at 2 storeys)</td></tr><tr><td>Tie &amp; tame</td><td>Tie &amp; tame</td><td>Appears only when a deer, horse or dragon is next to your house. A tamed dragon attacks and burns any other animal kept with it</td></tr><tr><td colspan="3">');
 
 const hmUpdate=update;let hmSync=0;
 update=function(dt){

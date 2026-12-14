@@ -47,6 +47,8 @@
   // Track ship position continuously while steering. Water travel persists when the knight steps onto deck.
   update=function(dt){
     const wasActive=active(),wasLand=!!v.land;
+    // On islands and aboard, Use belongs to the voyage: keep the mainland from acting on it too (flowers, mounts, restroom).
+    if(wasLand||wasActive)keys.KeyE=false;
     originalUpdate(dt);
     if(v.land&&typeof goal!=='undefined')goal.hidden=true;
     if(v.mooring){const m=v.mooring;m.t=Math.min(m.duration,(performance.now()-m.start)/1000);ck.speedT=Math.max(0,ck.speedT-dt*.8);ck.speed=lerp(ck.speed,0,Math.min(1,dt*1.35));if(m.t>=m.duration){if(m.base)dockCliff();else landIsland(m.isle);}return;}
@@ -339,17 +341,6 @@
   }
   function voyageView(){
     if(cockpit){const day=(1-Math.cos(clock*TAU))/2,h=H*.405;paintSea(h,day);
-      // Keep the original oak-and-brass cockpit language around the live navigation view.
-      const wx=W*.085,wy=H*.06,ww=W*.83,wh=H*.63;
-      c.fillStyle='rgba(113,185,202,.08)';box(wx,wy,ww,wh,'rgba(113,185,202,.08)');
-      c.strokeStyle='#3a2115';c.lineWidth=11;c.strokeRect(wx,wy,ww,wh);c.strokeStyle='#d8ad5c';c.lineWidth=2.5;c.strokeRect(wx+5,wy+5,ww-10,wh-10);
-      for(const px of [wx+ww*.33,wx+ww*.67]){stroke('#422719',9,px,wy+4,px,wy+wh-3);stroke('#d1a255',2,px-2,wy+6,px-2,wy+wh-5);}
-      stroke('#422719',8,wx+3,wy+wh*.67,wx+ww-3,wy+wh*.67);stroke('#d1a255',2,wx+5,wy+wh*.67-2,wx+ww-5,wy+wh*.67-2);
-      const wood=c.createLinearGradient(0,0,W,H);wood.addColorStop(0,'#3c2114');wood.addColorStop(.45,'#88542d');wood.addColorStop(1,'#4b2a19');
-      poly(wood,0,0,W*.085,0,W*.105,H,W*.045,H,W*.02,H*.68);poly(wood,W,0,W*.915,0,W*.895,H,W*.955,H,W*.98,H*.68);poly(wood,0,0,W,0,W*.965,H*.065,W*.035,H*.065);
-      poly('#452719',0,H*.78,W*.1,H*.7,W*.25,H*.75,W*.38,H*.83,W*.62,H*.83,W*.75,H*.75,W*.9,H*.7,W,H*.78,W,H,0,H);
-      const deck=c.createLinearGradient(0,H*.78,0,H);deck.addColorStop(0,'#9a6335');deck.addColorStop(.22,'#754523');deck.addColorStop(1,'#3b2116');poly(deck,0,H*.79,W*.12,H*.72,W*.88,H*.72,W,H*.79,W,H,0,H);
-      for(let n=0;n<9;n++)stroke('#c28b4c66',1,W*(.14+n*.045),H*.81,W*(.86-n*.045),H*(.81+n*.018));
     }
     else{const day=(1-Math.cos(clock*TAU))/2,hz=H*.43;paintSea(hz,day);
       // View from the rolling deck (artwork in shipart.js).
@@ -366,10 +357,7 @@
     c.restore();
     if(shore&&ck.speed<.16){c.save();c.fillStyle='#ffe5a0';c.font='bold 12px system-ui';c.textAlign='center';c.fillText(`ROCKY SHORE · ${shore.name} · reduce throttle and press ${touch?'Use':'E'} to land`,W/2,H*.61);c.restore();}
     if(nearBase()&&ck.speed<.16){c.save();c.fillStyle='#ffe5a0';c.font='bold 12px system-ui';c.textAlign='center';c.fillText(`SEA CLIFF · reduce throttle and press ${touch?'Use':'E'} to return`,W/2,H*.65);c.restore();}
-    if(cockpit){const r=Math.min(W*.065,H*.09);poly('#3d2418',W*.29,H*.88,W*.71,H*.88,W*.77,H,W*.23,H);poly('#9b6738',W*.32,H*.89,W*.68,H*.89,W*.72,H,W*.28,H);
-      for(const [gx,label,val,col] of [[W*.405,'SPEED',ck.speed,'#67d7da'],[W*.595,'HEADING',((v.heading%TAU+TAU)%TAU)/TAU,'#efcb72']]){const gy=H*.92,gr=Math.min(27,H*.043);circle(gx,gy,gr+4,'#382318');circle(gx,gy,gr,'#d5b36d');circle(gx,gy,gr-4,'#243344');const a=Math.PI*1.2+val*Math.PI*1.6;stroke(col,2.5,gx,gy,gx+Math.cos(a)*(gr-10),gy+Math.sin(a)*(gr-10));circle(gx,gy,3,'#ffe7a1');c.fillStyle='#f5dfad';c.font='bold 9px system-ui';c.textAlign='center';c.fillText(label,gx,gy+gr+14);}
-      const x=W*.5,y=H*.805;c.save();c.translate(x,y);c.rotate(ck.wheel*.55);circle(0,0,r+7,'#382317');circle(0,0,r,'#b77a3f');for(let n=0;n<8;n++){const a=n*Math.PI/4;stroke('#e3bb65',3,Math.cos(a)*5,Math.sin(a)*5,Math.cos(a)*(r+16),Math.sin(a)*(r+16));circle(Math.cos(a)*(r+16),Math.sin(a)*(r+16),3,'#dfb75f');}c.restore();
-      const tx=W*.75,ty=H*.92;stroke('#4c2d1a',7,tx,ty+8,tx,ty-34);stroke('#d7ae58',3,tx,ty+8,tx,ty-34);stroke('#d7ae58',6,tx,ty-10-ck.speed*24,tx+17,ty-24-ck.speed*24);circle(tx+18,ty-25-ck.speed*24,7,'#b74a38');}
+    if(cockpit)ShipArt.cockpit(ck.wheel,ck.speed,v.heading);
     const hz=cockpit?H*.405:H*.43;
     if(cockpit){c.save();c.beginPath();c.rect(W*.085,H*.06,W*.83,H*.63);c.clip();drawSeaStorm(hz);c.restore();}else drawSeaStorm(hz);
     homeChip();
@@ -400,12 +388,7 @@
     const P=pal();c.fillStyle='#000';c.fillRect(0,0,W,H);paintSky(hz,P);paintWater(hz,P);
     const shore=hz+H*.135;
     for(let n=0;n<12;n++){const x=(n*W*.13+Math.sin(elapsed*.7+n)*19+W)%W,y=hz+H*(.035+(n%4)*.034);stroke(n%3===0?'#effff1a8':'#c9f7ee70',.8+(n%3)*.35,x-14,y,x+20,y+Math.sin(elapsed*1.3+n)*2);}
-    // Distant black-rock coast and sea stacks (far parallax).
-    for(let n=-2;n<8;n++){const x=((n*W*.19-lx*.24)%(W+W*.2)+W+W*.2)%(W+W*.2)-W*.1,w=W*(.1+(n%3)*.02),height=H*(.12+((n+10)%4)*.035);poly(i.rock,x-w,hz+8,x-w*.7,hz-height*.65,x-w*.22,hz-height,x+w*.12,hz-height*.52,x+w*.5,hz-height*.86,x+w,hz+10);poly('#323a47',x-w*.68,hz+8,x-w*.38,hz-height*.63,x-w*.2,hz-height*.37,x+w*.06,hz-height*.5,x+w*.4,hz+10);}
-    const center=W/2-lx*.17; if(i.kind==='mist'){for(let n=0;n<5;n++){const x=center+(n-2)*W*.18,y=hz-35-(n%2)*24;poly('#9edbd177',x-50,y+14,x-16,y-30,x+16,y-4,x+49,y+14);oval(x,y+22,55,5,'#9ee8df66');}}
-    if(i.kind==='thorn'){for(let n=0;n<7;n++){const x=center+(n-3)*W*.12;stroke('#2b252e',7,x,hz+18,x-8,hz-35-(n%3)*13,x+4,hz-60-(n%2)*17);stroke(i.accent,2,x-8,hz-35-(n%3)*13,x+4,hz-60-(n%2)*17);}}
-    if(i.kind==='ember'){const x=center;poly('#382e36',x-90,hz+16,x-52,hz-65,x-22,hz-115,x+6,hz-77,x+37,hz-132,x+93,hz+16);glow(x+24,hz-83,65,'#ff9a4c');for(let n=0;n<9;n++)circle(x-50+(n*37)%100,hz-90+(n*17)%55,2+(n%3),'#ffb45a88');}
-    if(i.kind==='moon'){const x=center;poly('#8ea9bb',x-55,hz+20,x-38,hz-65,x-13,hz-83,x+13,hz-62,x+52,hz+20);for(let n=-2;n<=2;n++){const xx=x+n*27;circle(xx,hz-8-(n===0?20:0),7,n===0?'#d7e6ff':'#9fc7d5');}glow(x,hz-40,65,'#c9dcff');}
+    IslandArt.far(i,lx,hz);
     // Island turf behind a scalloped tide line.
     const g=c.createLinearGradient(0,shore,0,H);g.addColorStop(0,i.land);g.addColorStop(.46,i.land);g.addColorStop(1,'#1d332e');c.fillStyle=g;c.beginPath();c.moveTo(0,H);c.lineTo(0,shore+Math.sin(elapsed*1.1)*3);for(let x=0;x<=W;x+=24)c.lineTo(x,shore+Math.sin(x*.017+elapsed*1.5)*5+Math.sin(x*.039-elapsed)*2);c.lineTo(W,H);c.closePath();c.fill();
     c.strokeStyle=i.accent+'77';c.lineWidth=26;c.beginPath();c.moveTo(0,H*.79);c.quadraticCurveTo(W*.5,H*.55,W,H*.79);c.stroke();
@@ -417,6 +400,7 @@
       else if(kd===2||kd===3){oval(x,y,7+(n%4)*2,3+(n%3),i.rock);circle(x-2,y-2,1.5,i.accent+'88');}
       else {const hh=22+hs(n,3)*26;stroke('#4a3a2c',3,x,y,x+1,y-hh);if(i.kind==='thorn'){stroke('#2b252e',2,x,y-hh*.6,x+9,y-hh*.9);stroke(i.accent,1.5,x,y-hh*.5,x-8,y-hh*.85);}else{circle(x,y-hh,9+hs(n,4)*6,i.flora);circle(x-4,y-hh+3,6,i.flora+'cc');}}}
     for(const rw of [-sd*380,-sd*820]){const rx=sx(rw);if(rx<-90||rx>W+90)continue;for(let n=0;n<4;n++){box(rx+n*17,H*.62,7,70,i.rock);poly(i.accent,rx+n*17-5,H*.62,rx+n*17+3,H*.54,rx+n*17+12,H*.62);}}
+    IslandArt.near(i,sx,shore);
     for(let n=0;n<24;n++){const x=((n*89-lx)%(W+40)+W+40)%(W+40)-20,y=shore+Math.sin(x*.017+elapsed*1.5)*5+4;oval(x,y,7+(n%5)*3,2+(n%3),`rgba(229,255,246,${.2+.22*Math.sin(elapsed+n)})`);}
     // The island ends in sea on both sides: a rocky far edge and the mooring cove with a wooden jetty.
     const cove=(edgeW,dir,rocky)=>{const ex=sx(edgeW),x0=dir>0?ex:0,x1=dir>0?W:ex;if(x1<=0||x0>=W)return;const l=Math.max(0,x0),r=Math.min(W,x1);
@@ -431,6 +415,9 @@
     const shipX=sx(v.moorSide+sd*170),boatY=shore-6,shipTop=boatY-240*Math.max(.7,Math.min(1.15,H/660));
     if(shipX>-230&&shipX<W+230)ShipArt.moored(shipX,boatY,sd);
     tintScene(P);
+    // bonfires lit from the backpack
+    for(const f of props){if(f.kind!=='fire'||Math.abs(f.x-hero.x)>W)continue;const x=W/2+f.x-hero.x,y=groundY(f.d),k=Math.sin(elapsed*9)*4;glow(x,y-14,70,'#ffb04a');stroke('#4a2c18',6,x-18,y,x+14,y-7);stroke('#3a2212',6,x-14,y-7,x+18,y);poly('#ff7a2e',x-13,y-5,x+k,y-40,x+13,y-5);poly('#ffd36b',x-7,y-5,x-k*.6,y-25,x+7,y-5);}
+    IslandArt.magic(i,lx,hz);
     // Knight: same scale/position rule as the mainland.
     const hs2=.62+hero.depth*.57;drawHero(W/2,groundY(hero.depth),hs2,0);
     const atShip=Math.abs(v.landX-v.moorSide)<105,sName=sideName(i);
@@ -442,9 +429,11 @@
 
   // Render custom navigation/exploration scenes in the existing sea-cliff scene slot.
   const prevHUD=drawNavigationHUD;
-  drawNavigationHUD=function(){const shipScene=active()&&(cockpit||v.deck),islandScene=!!v.land,traveling=islandScene||shipScene;if(title)title.style.display=traveling?'none':'';const help=document.getElementById('help');if(help)help.style.display=traveling?'none':'';document.body.classList.toggle('sky-voyage-active',!!shipScene);document.body.classList.toggle('sky-island-active',islandScene);updatePad(!!shipScene);if(v.land){islandView();islandStats();timeBanner();return;}prevHUD();if(v.mooring)drawMooring();else if(v.viewTransition)drawViewTransition();timeBanner();};
+  drawNavigationHUD=function(){const shipScene=active()&&(cockpit||v.deck),islandScene=!!v.land,traveling=islandScene||shipScene;if(title)title.style.display=traveling?'none':'';const help=document.getElementById('help');if(help)help.style.display=traveling?'none':'';document.body.classList.toggle('sky-voyage-active',!!shipScene);document.body.classList.toggle('sky-island-active',islandScene);updatePad(!!shipScene);if(v.land){islandView();islandStats();voyageToast(compact()?92:72);timeBanner();return;}prevHUD();if(v.mooring)drawMooring();else if(v.viewTransition)drawViewTransition();if(shipScene)voyageToast(compact()?158:134);timeBanner();};
   // Health/stamina and the usual status strip stay available on islands (drawn by the shared HUD without mainland scenery).
   function timeBanner(dt){if(v.timeFlash<=0)return;v.timeFlash=Math.max(0,v.timeFlash-1/60/1.1);const a=v.timeFlash;c.save();c.setTransform(pixelRatio,0,0,pixelRatio,0,0);c.fillStyle=`rgba(255,244,214,${Math.min(.45,a*a*.7)})`;c.fillRect(0,0,SW,SH);c.globalAlpha=Math.min(1,a*2.2);c.fillStyle='#fff6d8';c.textAlign='center';c.font='italic 700 26px Georgia';c.shadowColor='#0008';c.shadowBlur=8;c.fillText(v.timeName,SW/2,SH*.3);c.restore();}
+  // Game messages are drawn last here: the sea and island scenes would otherwise paint over them.
+  function voyageToast(y){if(!(toast.until>elapsed))return;c.save();c.setTransform(pixelRatio,0,0,pixelRatio,0,0);c.font='600 12px system-ui';c.textAlign='center';const w=Math.min(SW-20,c.measureText(toast.text).width+26);c.fillStyle='rgba(10,20,32,.82)';c.beginPath();c.roundRect(SW/2-w/2,y,w,27,13);c.fill();c.fillStyle='#fff4d5';c.fillText(toast.text,SW/2,y+18,w-16);c.restore();}
   function islandStats(){try{if(typeof drawStatus==='function')drawStatus();}catch(e){}}
   const mainlandPrompt=drawMountPrompt;drawMountPrompt=function(text){if(v.land)return;mainlandPrompt(text);};
   // Replace stale mooring instructions without changing the physical ship controls.

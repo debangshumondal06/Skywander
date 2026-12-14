@@ -144,14 +144,23 @@
 
   // ---------- Drawing: villagers, swimming, flames ----------
   const lfHero=drawHero;
+  let wade=0,wadeClock=0;
   drawHero=function(x,y,s,lift=0){
     const world=!scene();
     if(world)for(const f of folk)if(f.d<=hero.depth)drawFolk(f);
     lfHero(x,y,s,lift);
-    if(world&&swimming){const wy=y-hero.z*s-24*s;c.save();c.beginPath();c.rect(x-44*s,wy,88*s,40*s);c.clip();
-      const g=c.createLinearGradient(0,wy,0,wy+30*s);g.addColorStop(0,'rgba(120,200,230,.82)');g.addColorStop(1,'rgba(30,100,150,.9)');c.fillStyle=g;c.fillRect(x-44*s,wy,88*s,40*s);
-      c.strokeStyle='rgba(235,250,255,.8)';c.lineWidth=1.6;for(let i=0;i<3;i++){const u=(elapsed*.9+i/3)%1;c.beginPath();c.ellipse(x,wy+3*s,(14+u*34)*s,(3+u*5)*s,0,0,7);c.globalAlpha=1-u;c.stroke();}c.restore();
-      stroke('#aebbd0',5,x-10*s,wy-18*s,x-18*s+Math.sin(elapsed*6)*8*s,wy-4*s);stroke('#aebbd0',5,x+10*s,wy-18*s,x+18*s+Math.cos(elapsed*6)*8*s,wy-4*s);}
+    // the water closes over the knight gradually, with a soft wavy surface and no hard edges
+    const step=Math.max(0,Math.min(.05,elapsed-wadeClock));wadeClock=elapsed;
+    wade+=((world&&swimming?1:0)-wade)*Math.min(1,step*7);
+    if(world&&wade>.02){const feet=y-hero.z*s,wy=feet+(-25+Math.sin(elapsed*3)*1.5)*s*wade,w=58*s;
+      c.save();c.globalAlpha=Math.min(1,wade*1.4);
+      const g=c.createLinearGradient(0,wy,0,wy+42*s);g.addColorStop(0,'rgba(116,190,205,.9)');g.addColorStop(.5,'rgba(56,128,154,.85)');g.addColorStop(1,'rgba(40,110,136,0)');
+      c.fillStyle=g;c.beginPath();c.moveTo(x-w,wy+4*s);
+      for(let i=1;i<=16;i++){const u=i/16;c.lineTo(x-w+u*w*2,wy+(Math.sin(u*11+elapsed*4)*2.2+Math.pow(Math.abs(u-.5)*2,3)*4)*s);}
+      c.bezierCurveTo(x+w*.9,wy+30*s,x+w*.45,wy+44*s,x,wy+44*s);c.bezierCurveTo(x-w*.45,wy+44*s,x-w*.9,wy+30*s,x-w,wy+4*s);c.fill();
+      c.strokeStyle='rgba(235,250,255,.85)';c.lineWidth=1.5;c.lineCap='round';
+      for(let i=0;i<3;i++){const u=(elapsed*.7+i/3)%1;c.globalAlpha=(1-u)*wade;c.beginPath();c.ellipse(x,wy+3*s,(16+u*42)*s,(3+u*7)*s,0,0,7);c.stroke();}
+      c.restore();}
     if(burning){const fy=y-hero.z*s;for(let i=0;i<9;i++){const fx=x+(i-4)*5.5*s,h0=(16+(i*7)%11+Math.sin(elapsed*14+i)*5)*s,by=fy-(18+(i%4)*13)*s;
         poly('#e8542f',fx-4*s,by,fx+Math.sin(elapsed*17+i)*3*s,by-h0,fx+4*s,by);poly('#ff9d2e',fx-2.4*s,by,fx+Math.sin(elapsed*19+i)*2*s,by-h0*.7,fx+2.4*s,by);poly('#ffe27a',fx-1.2*s,by,fx,by-h0*.4,fx+1.2*s,by);}
       glow(x,fy-44*s,90*s,'#ff7a30');for(let i=0;i<4;i++){const q=(elapsed*.9+i/4)%1;circle(x+Math.sin(i*3+elapsed*2)*14*s,fy-70*s-q*50*s,4*s+q*7*s,`rgba(70,70,76,${.45*(1-q)})`);}}
@@ -204,7 +213,7 @@
       show('KeyE',live&&now<useUntil,true);
       const tgt=live&&targetNear(520),close=live&&targetNear(260);
       show('KeyQ',tgt&&pack.bow&&pack.arrows>0);show('KeyC',tgt&&pack.flamethrower&&pack.flameCharges>0);
-      show('KeyX',tgt&&pack.sling);show('KeyV',close&&pack.aegis);
+      show('KeyX',tgt&&pack.sling);show('KeyV',live);
       show('KeyG',live&&!scene()&&props.some(p=>['tree','willow','marshTree','pine','snowpine','ironwoodTree'].includes(p.kind)&&!p.harvested&&svDistance(p.x,p.d)<95));
       show('KeyR',live&&hero.hp<100&&(pack.meat>0||pack.fish>0));
       show('KeyH',live&&!scene()&&!hero.mount&&(safe(()=>climbable())||!!perch),true);

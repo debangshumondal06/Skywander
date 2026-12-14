@@ -5,7 +5,7 @@
   const gear=[['dawn','⚔️ Dawnblade','Face a target and press F (Hit on phone). It adds 15% damage to your strike.'],
     ['sling','🪨 Catapult','Face a target and press X (Sling on phone). The boulder deals 15% damage, then reloads for 4 seconds.'],
     ['aegis','🛡️ Aegis shield','Stand close and press V (Shield on phone) to bash for 15% damage.']];
-  const owns={KeyQ:'bow',KeyC:'flamethrower',KeyV:'aegis',KeyX:'sling'};
+  const owns={KeyQ:'bow',KeyC:'flamethrower',KeyX:'sling'};
   let last='';
   setInterval(()=>{
     const html=gear.filter(g=>pack[g[0]]).map(g=>`<p style="position:static;width:auto;text-align:left;margin:4px 0"><b>${g[1]}</b>: ${g[2]}</p>`).join('');

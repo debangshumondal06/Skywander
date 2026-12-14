@@ -240,7 +240,7 @@ function cabinView(){
   drawHero(sx(off(hero.x,towerX)),f,1.15,0);
   const g=off(hero.x,towerX),k=LC.find(k=>Math.abs(g-k.o)<44);
   c.fillStyle='#fff';c.font='600 13px system-ui';c.textAlign='center';
-  c.fillText(k?.id==='helm'?`${useKey()}: take the helm · enter the enclosed cockpit`:k?`${useKey()}: ${k.name}`:`Aboard the moored ship · door on the left: ${useKey()} to go ashore`,W/2,24,W-20);
+  c.fillText(k?.id==='helm'?`${useKey()}: take the helm · enter the enclosed cockpit`:k?`${useKey()}: ${k.name}`:`Aboard the moored ship · door on the left: ${useKey()} to go up on deck`,W/2,24,W-20);
 }
 function actControl(id){
   if(id==='bell'){bellAt=elapsed;showToast('Ding! Ding!',1);}
